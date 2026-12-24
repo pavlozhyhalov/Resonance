@@ -1,17 +1,18 @@
-// Збирає native/www для застосунку iOS з вебверсії, нічого в ній не змінюючи.
+// Збирає native/www (застосунок iOS) і сайт у корені репозиторію з одного джерела — web-src/.
 //  1. src/patches.mjs   — точкові заміни тексту бандла; кожна мусить знайтися рівно стільки разів, скільки вказано;
 //  2. src/overrides.js  — функції й змінні з тими самими іменами замінюють оригінальні;
 //  3. esbuild викидає все, на що більше немає посилань (Supabase, спільноти, AI, вхід, частоти, холод, метод Віма Хофа);
 //  4. перевірка: немає невідомих змінних, заборонених слів, зовнішніх адрес.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import * as acorn from 'acorn';
 import * as esbuild from 'esbuild';
 import * as eslintScope from 'eslint-scope';
 import { patches, dropRoutes, strings, patterns, forbidden } from './src/patches.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const web = path.join(here, '..'), www = path.join(here, 'www');
+const root = path.join(here, '..'), web = path.join(root, 'web-src'), www = path.join(here, 'www');
 const cfg = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
 const read = p => fs.readFileSync(p, 'utf8');
 const errors = [];
@@ -130,6 +131,20 @@ for (const f of forbidden) {
 const urls = [...new Set(all.match(/https?:\/\/[^\s"'`)<\\]+/g) || [])].filter(u => !u.startsWith('http://www.w3.org/'));
 if (urls.length) errors.push('зовнішні адреси: ' + urls.join(' '));
 if (errors.length) fail();
+site();
 console.log(`www зібрано: app.js ${(app.length / 1024).toFixed(0)} КБ (вебверсія ${(src.length / 1024).toFixed(0)} КБ), версія ${cfg.version}`);
+
+/* ---------- сайт youresonance.com: та сама збірка + src/site (перенесення старого акаунта, офлайн-робота) ---------- */
+function site() {
+  const names = ['app.js', 'local.js', 'native.css', 'css', 'fonts', 'audio', 'icons', 'i18n'], S = path.join(here, 'src/site');
+  for (const n of [...names, 'site.js', 'index.html', 'sw.js', 'manifest.webmanifest']) fs.rmSync(path.join(root, n), { recursive: true, force: true });
+  for (const n of names) fs.cpSync(path.join(www, n), path.join(root, n), { recursive: true });
+  fs.cpSync(path.join(S, 'icons'), path.join(root, 'icons'), { recursive: true });
+  const js = esbuild.transformSync(read(path.join(S, 'site.js')).replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail), { loader: 'js', minify: true, charset: 'utf8', target: 'safari15' }).code;
+  const h = createHash('sha256'); for (const t of [js, ...texts, read(path.join(S, 'index.html')), read(path.join(S, 'sw.js')), ...['app.js', 'local.js', 'native.css', 'css/styles.css'].map(f => read(path.join(www, f)))]) h.update(t);
+  const v = h.digest('hex').slice(0, 10), put = (n, t) => fs.writeFileSync(path.join(root, n), t.replaceAll('__V__', v));
+  put('site.js', js);
+  for (const n of ['index.html', 'sw.js', 'manifest.webmanifest']) put(n, read(path.join(S, n)));
+}
 
 function fail() { console.error('ЗБІРКА ЗУПИНЕНА\n- ' + errors.join('\n- ')); process.exit(1); }

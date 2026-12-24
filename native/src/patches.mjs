@@ -101,7 +101,7 @@ export const patches = [
   [`"Не вдалося завантажити профіль. Можливо, треба увійти."`, FAIL_LOAD],
   [`Загальна інформація про тебе. Зберігається у твоєму акаунті.`, `Усі поля необовʼязкові. Дані лишаються на цьому пристрої.`],
   [`"Якщо о цей час сьогодні ще не буде практики — нагадаємо push-сповіщенням (або листом), щоб не втратити серію."`, `"Якщо о цей час практики ще не було — телефон нагадає сповіщенням."`],
-  [`t.append(__rsAsstSettingsCard());t.append(__rsShareCard());t.append(__rsReminderCard());t.append(__rsPasswordCard());t.append(__rsPrivacyCard());`, `t.append(__rsReminderCard());t.append(__rsPrivacyCard());`],
+  [`t.append(__rsAsstSettingsCard());t.append(__rsShareCard());t.append(__rsReminderCard());t.append(__rsPasswordCard());t.append(__rsPrivacyCard());`, `if(!window.RSWEB)t.append(__rsReminderCard());t.append(__rsPrivacyCard());`],
   [`desc:"Холод, дихання, фізичні утримання. Сила, витривалість і контроль над тілом."`, `desc:"Дихання й вправи. Сила, витривалість і контроль над тілом."`],
 ];
 

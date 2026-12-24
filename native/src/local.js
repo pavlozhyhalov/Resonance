@@ -183,7 +183,7 @@
   function store() { return plugin('Filesystem') ? fileStore : webStore; }
 
   // дрібні налаштування інтерфейсу живуть у localStorage, а WKWebView може його очистити — тримаємо копію у файлі
-  function lsKeep(k) { return k && !/^(rsrc_i18n|rsl_)/.test(k); }
+  function lsKeep(k) { return k && !/^(rsrc_i18n|rsl_|sb-)/.test(k); }
   function lsDump() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (lsKeep(k)) o[k] = localStorage.getItem(k); } return o; }
   function lsRestore(o) { for (var k in o || {}) if (lsKeep(k) && typeof o[k] === 'string') try { localStorage.setItem(k, o[k]); } catch (e) {} }
 
@@ -374,7 +374,7 @@
   function boot() {
     RSL.ready.then(function () {
       firstRun();
-      var s = document.createElement('script'); s.src = 'app.js'; document.body.append(s);
+      var s = document.createElement('script'); s.src = window.RSWEB ? 'app.js?v=' + window.RSWEB.v : 'app.js'; document.body.append(s);
       reminders.later();
     }, function (e) {   // файл є, але не прочитався: не починати «з нуля», щоб не затерти дані
       console.error(e);

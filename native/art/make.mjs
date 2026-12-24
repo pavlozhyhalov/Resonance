@@ -17,4 +17,11 @@ await shot(svg(1024, '0 0 1024 1024', '#0A2116', mark('#F3E3C8', '#8FD08A', '#1F
 const v = '-4096 -4096 9216 9216';
 await shot(svg(2732, v, '#FBF3EA', mark('#0B4A28', '#1B7A3E', '#2FA052')), 2732, 'Splash.imageset/splash-light.png');
 await shot(svg(2732, v, '#221813', mark('#F3E3C8', '#8FD08A', '#3FB36B')), 2732, 'Splash.imageset/splash-dark.png');
+// сайт: іконки й картинка для посилань
+const S = path.join(cat, '../../../../src/site/icons/'), M = mark('#F3E3C8', '#8FD08A', '#1FA557');
+for (const n of [180, 192, 512]) await shot(svg(n, '64 64 896 896', '#0A2116', M), n, path.relative(cat, S + `icon-${n}.png`));
+await shot(svg(512, '-64 -64 1152 1152', '#0A2116', M), 512, path.relative(cat, S + 'icon-512-maskable.png'));
+const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
+await p.setContent(`<body style="margin:0;background:#0A2116;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Inter,sans-serif;color:#F3E3C8">${svg(260, '182 182 660 660', '#0A2116', M)}<div style="font-size:92px;font-weight:700;margin-top:18px">Resonance</div></body>`);
+await p.screenshot({ path: S + 'og-image.png' });
 await b.close();
