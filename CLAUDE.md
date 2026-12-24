@@ -8,6 +8,11 @@
 > onboarding doc).** For the App Store work specifically, read
 > **`docs/HANDOFF-iOS.md`**.
 
+> **iPhone app (since 2026-12-24): read `docs/ios/RELEASE.md` first.** It is an
+> on-device build generated from this web code by `native/build.mjs` (no accounts,
+> AI, community, cold, Wim Hof, purchases). After changing `app.bundle.js` run
+> `cd native && node build.mjs && node test/run.mjs`. Never put Apple keys in this public repo.
+
 ## What Resonance is (idea & focus)
 
 A gamified **wellness / self-development PWA** (Ukrainian-first). Tagline:

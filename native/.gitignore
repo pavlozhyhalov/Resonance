@@ -1,4 +1,6 @@
-node_modules/
-www/
 .base.js
+node_modules/
+store/listing.json
+store/shots
 test/shots/
+www/

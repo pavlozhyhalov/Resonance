@@ -1,0 +1,56 @@
+# Resonance для iPhone — версія 1.0.0
+
+Стан: 2026-12-24. Замінює для iOS старі `APP-STORE-LISTING.md`, `APP-REVIEW-NOTES.md`, `HANDOFF-iOS.md` (вони про вебверсію з AI, холодом, підпискою).
+
+## Рішення: мінімум відповідальності
+Застосунок працює лише на пристрої. Вебверсія не змінена.
+
+| Прибрано | Який ризик зникає |
+|---|---|
+| Акаунти, сервер, синхронізація | обробка даних про здоров'я, GDPR-запити, витік, видалення акаунта |
+| AI-наставник | поради про здоров'я від AI, AI Act, передача Google |
+| Спільноти, виклики | модерація чужого вмісту (Apple 1.2), DSA |
+| Вім Хоф, холод, рекорди затримки | непритомність, травми (Apple 1.4) |
+| «Частоти», факти, статті | недоведені твердження про користь (Apple 1.4.1) |
+| Підписка, покупки | повернення коштів, споживче право |
+| YouTube, зовнішні посилання, аналітика | чужі права, відстеження |
+
+Лишилось: повільне дихання, релаксація, вправи, звички, цілі, книги, мови, ремесло, вода, календар, рівні.
+Захист: вікно 18+ і правил безпеки до першого входу, попередження на сторінці кожної практики, стандартна ліцензія Apple (EULA) — без гарантій.
+Це зменшує ризик, але не скасовує відповідальність за законом; юридичної перевірки не було.
+
+## Як зібрано
+`native/build.mjs` бере живий `app.bundle.js`, застосовує `src/patches.mjs` і `src/overrides.js`, додає `src/local.js` (база у файлі). Збірка падає, якщо лишилось заборонене слово, зовнішня адреса або патч не знайшов свого місця.
+
+    cd native && npm ci && node build.mjs && node test/run.mjs   # перевірка
+    npx cap sync ios                                             # копія в проєкт
+    node store/listing.mjs --md; node store/shots.mjs            # тексти й знімки
+    node store/site.mjs                                          # /ios/privacy.html, /ios/support.html
+
+`Actions → iOS` збирає й запускає на симуляторі. TestFlight — workflow «Resonance iOS» у приватному репозиторії: ключів Apple тут немає й не має бути.
+
+## App Store Connect
+- Bundle ID `com.youresonance.app`, SKU `resonance-ios`, основна мова — English (U.S.).
+- Категорія: Lifestyle, друга — Productivity (щоденник, не медичний застосунок).
+- Ціна: безкоштовно, без покупок.
+- Тексти: `native/store/listing.mjs`.
+- Privacy: `https://youresonance.com/ios/privacy.html`; Support: `https://youresonance.com/ios/support.html` (працюють після злиття в `main`).
+- **App Privacy:** Data Not Collected. Листи на support@ людина надсилає сама зі своєї пошти.
+- **Age Rating:** усе None/No; Health or Wellness Topics — Yes; Medical or Treatment Information — None; далі підвищити вручну до **18+**.
+- **Regulated medical device:** No.
+- **Export compliance:** уже в Info.plist (власного шифрування немає).
+- **Content rights:** чужого вмісту немає.
+- **License Agreement:** стандартна Apple EULA.
+- **Release:** вручну після схвалення.
+
+## Нотатки для App Review
+> Resonance is a personal journal and timer. It works entirely on the device: no account, no server, no ads, no analytics and no purchases, so no demo login is needed.
+> On first launch, tick the box and tap Start. Main features: Breathing and Relaxation timers, exercise log, Habits, Goals, Calendar, Growth.
+> The app has no breath-hold competitions, cold exposure or medical claims. It is not a medical device; safety rules are shown before first use, on every practice page and in Settings → Safety rules.
+> Reminders are local notifications. Settings also has backup to a file, restore and Erase all data.
+
+## Лишилось
+- [ ] Назва: на App Store уже є кілька «Resonance», зокрема у Health & Fitness — рішення власника.
+- [ ] Bundle ID, запис застосунку, App Privacy, Age Rating — обліковий запис розробника.
+- [ ] Злити гілку в `main` (з'являться сторінки приватності й підтримки).
+- [ ] TestFlight → перевірка на живому iPhone → подання.
