@@ -26,9 +26,9 @@ run() {  # назва, мова розпізнавання, текст, що м�
   while [ $((SECONDS - t0)) -lt 120 ]; do
     sleep 4; xcrun simctl io "$DEV" screenshot "$OUT/$n.png" >/dev/null 2>&1 || continue
     "$OUT/../ocr" "$OUT/$n.png" "$l" > "$OUT/$n.txt" 2>/dev/null || true
-    if grep -q "$want" "$OUT/$n.txt"; then echo "$n: «$want» видно за $((SECONDS - t0)) с"; sleep 3; return 0; fi
+    if grep -q "$want" "$OUT/$n.txt"; then echo "$n: «${want}» видно за $((SECONDS - t0)) с"; sleep 3; return 0; fi
   done
-  cat "$OUT/$n.txt" "$OUT/$n.log" | tail -60; echo "::error::$n: немає «$want»"; exit 1
+  cat "$OUT/$n.txt" "$OUT/$n.log" | tail -60; echo "::error::$n: немає «${want}»"; exit 1
 }
 data() { python3 - "$DEV" <<'P'
 import subprocess,sys,glob,json,os
@@ -48,7 +48,7 @@ BEFORE=$(data)
 run 2-home en-US Alex -AppleLanguages '(en)' -AppleLocale en_US
 xcrun simctl ui "$DEV" appearance dark; sleep 2
 xcrun simctl launch "$DEV" com.apple.Preferences >/dev/null; sleep 5   # у фон → запис
-AFTER=$(data); ls -la "$C"; echo "seq: $BEFORE → $AFTER"
+AFTER=$(data); ls -la "$C"; echo "seq: ${BEFORE} → ${AFTER}"
 # тека записів на першому запуску ще не існує — це не помилка
 grep -iE "\[error\]|JS Eval error|Refused|Content Security|UNIMPLEMENTED|TypeError|ReferenceError" "$OUT"/*.log | grep -v "readdir.*does not exist" && { echo "::error::Помилки в журналі застосунку"; exit 1; }
 cat "$OUT"/1-first.txt; echo ---; cat "$OUT"/2-home.txt
