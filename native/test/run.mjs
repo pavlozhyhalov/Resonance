@@ -118,7 +118,8 @@ part(async () => {
   // запис не вдався → повідомлення; наступний вдалий зберігає все
   await p.evaluate(async () => { window.__failWrite = true; await RSL.client.from('books').insert({ title: 'B' }); }); await p.waitForTimeout(300); ok(/Couldn’t save/.test(await p.innerText('#toast')), 'збій запису видно');
   await p.evaluate(async () => { window.__failWrite = false; await RSL.client.from('books').insert({ title: 'C' }); await RSL.flush(); }); ok(await p.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('__fs'))).some(t => /"B"/.test(t) && /"C"/.test(t))), 'після збою збережено все');
-  // файл є, але не читається → не починати з нуля
+  // тека є, але недоступна; файл є, але не читається → не починати з нуля
+  const p2 = await p.context().newPage(); await p2.addInitScript(native); await p2.addInitScript(() => { window.__failDir = true; }); await p2.goto(base); await p2.waitForSelector('[aria-label=Retry]'); ok(!await p2.$('.gate'), 'недоступна тека не сприймається як перший запуск'); await p2.close();
   await p.addInitScript(() => { window.__failRead = true; }); await p.reload(); await p.waitForSelector('[aria-label=Retry]'); ok(!await p.$('.gate'), 'недоступний файл не затирається');
   ok(p.errs.filter(e => !/locked/.test(e)).length === 0, 'помилки: ' + p.errs); await p.context().close();
 });

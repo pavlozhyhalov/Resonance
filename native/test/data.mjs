@@ -5,7 +5,7 @@ export const native = () => {
   window.__ln = { perm: window.__perm || 'prompt', list: [] }; window.__shared = [];
   window.Capacitor = { isNativePlatform: () => true, Plugins: {
     Filesystem: {
-      async readdir({ path }) { const n = Object.keys(load()).filter(k => k.startsWith(path + '/')); if (!n.length) throw new Error('does not exist'); return { files: n.map(k => ({ name: k.slice(path.length + 1) })) }; },
+      async readdir({ path }) { if (window.__failDir) throw new Error('locked'); const n = Object.keys(load()).filter(k => k.startsWith(path + '/')); if (!n.length) throw new Error('does not exist'); return { files: n.map(k => ({ name: k.slice(path.length + 1) })) }; },
       async readFile({ path }) { if (window.__failRead) throw new Error('locked'); const f = load(); if (!(path in f)) throw new Error('does not exist'); return { data: f[path] }; },
       async writeFile({ path, data }) { if (window.__failWrite) throw new Error('no space'); const f = load(); f[path] = data; save(f); return { uri: 'file:///' + path }; },
       async deleteFile({ path }) { const f = load(); delete f[path]; save(f); }, async rmdir({ path }) { const f = load(); Object.keys(f).filter(k => k.startsWith(path)).forEach(k => delete f[k]); save(f); }

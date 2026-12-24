@@ -157,7 +157,10 @@
     list: function (fs) {
       return fs.readdir({ path: 'resonance', directory: DIR }).then(function (r) {
         return r.files.map(function (f) { return 'resonance/' + (f.name || f); });
-      }, function () { return []; });
+      }, function (e) {   // теки ще немає — перший запуск; будь-який інший збій не можна сприймати як «порожньо»
+        if (e && (e.code === 'OS-PLUG-FILE-0008' || /does not exist/i.test(e.message || ''))) return [];
+        throw e;
+      });
     },
     read: function () {
       var fs = plugin('Filesystem');
