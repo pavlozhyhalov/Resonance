@@ -10,11 +10,12 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/li
 const here = path.dirname(new URL(import.meta.url).pathname), www = path.join(here, '../www');
 const shots = process.argv.includes('--shots');
 const LANGS = ['uk', 'ru', 'en', 'pl', 'es', 'fr', 'de'];
-const ROUTES = ['home', 'breathing', 'pattern?type=box', 'pattern?type=r478', 'pattern?type=coherent', 'antistress', 'jacobson', 'grounding', 'bodyscan', 'autogenic',
-  'exercises', 'exrun?type=plank', 'exrun?type=sideplank', 'exrun?type=wallsit', 'exrun?type=backbend', 'exrun?type=hang', 'yoga', 'cardio', 'strength',
+const ROUTES = ['home', 'breathing', 'pattern?type=box', 'pattern?type=coherent', 'antistress', 'jacobson', 'grounding', 'bodyscan', 'autogenic',
+  'exercises', 'exrun?type=plank', 'exrun?type=sideplank', 'exrun?type=wallsit', 'yoga', 'cardio', 'strength',
   'exrun?type=run', 'exrun?type=jumprope', 'exrun?type=cycling', 'exrun?type=hiit', 'exrun?type=walk', 'exrun?type=pushups', 'exrun?type=squats', 'exrun?type=pullups', 'exrun?type=lunges', 'exrun?type=weights',
   'books', 'languages', 'craft', 'water', 'habits', 'tasks', 'calendar', 'analytics', 'rozvytok', 'branch?id=breath', 'branch?id=exercise', 'branch?id=calm', 'branch?id=knowledge',
   'xpinfo', 'skilltree', 'classtree', 'profile', 'settings', 'safety', 'privacy', 'support', 'about', 'daynote'];
+const MOVED = { 'pattern?type=r478': 'breathing', 'exrun?type=hang': 'exercises', 'exrun?type=backbend': 'exercises' };   // прибрані вправи → список
 const GONE = ['cold', 'coldrun?type=bath', 'wimhof', 'frequencies', 'freq?id=theta', 'community', 'facts', 'read', 'challenges', 'member'];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((q, r) => {
@@ -75,6 +76,7 @@ const crawl = async (lang, full) => {
     check(text, `${lang} ${r}${full ? '' : ' (порожньо)'}`);
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(wide <= 0, `${lang} ${r}: ширше екрана на ${wide}`);
   }
+  for (const r in MOVED) { await go(p, r); await p.waitForTimeout(80); ok(await p.evaluate(() => location.hash) === '#/' + MOVED[r], `${r} має вести на ${MOVED[r]}`); }
   for (const r of GONE) { await go(p, r); ok(await p.$('.home-hero'), `${r} має вести на головну`); }
   ok(!p.errs.length, `${lang}: помилки ${[...new Set(p.errs)].slice(0, 3)}`); ok(!p.ext.length, `${lang}: зовнішні запити ${p.ext.slice(0, 3)}`);
   await p.context().close();

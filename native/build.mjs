@@ -102,7 +102,7 @@ for (const d of ['css', 'fonts', 'audio']) cp(d);
 fs.mkdirSync(path.join(www, 'icons'));
 cp('icons/logo.png');
 fs.mkdirSync(path.join(www, 'icons/poses'));
-for (const f of fs.readdirSync(path.join(web, 'icons/poses'))) if (!/^(wimhof|cold|icebath)\./.test(f)) cp('icons/poses/' + f);
+for (const f of fs.readdirSync(path.join(web, 'icons/poses'))) if (!/^(wimhof|cold|icebath|backbend|hang)\./.test(f)) cp('icons/poses/' + f);
 fs.mkdirSync(path.join(www, 'i18n'));
 const texts = [app];
 for (const lang of ['ru', 'en', 'pl', 'es', 'fr', 'de']) {

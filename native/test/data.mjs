@@ -23,7 +23,7 @@ export function seed(names = {}) {   // правдоподібний місяц�
   for (let i = 27; i >= 0; i--) {
     if (i === 19) continue;
     const at = h => { const d = day(i); d.setHours(h, 10, 0, 0); return d.toISOString(); };
-    s.push({ id: id++, type: 'wimhof', duration_seconds: 300 + (i % 4) * 60, started_at: at(7), details: { practice: ['coherent', 'box', 'r478'][i % 3], partial: false } });
+    s.push({ id: id++, type: 'wimhof', duration_seconds: 300 + (i % 4) * 60, started_at: at(7), details: { practice: ['coherent', 'box'][i % 2], partial: false } });
     if (i % 2) s.push({ id: id++, type: 'exercise', duration_seconds: 60 + i * 5, started_at: at(8), details: { practice: 'plank', title: 'Планка', group: 'static' } });
     if (i % 3 === 0) s.push({ id: id++, type: 'exercise', duration_seconds: 1800, started_at: at(17), details: { practice: 'run', title: 'Біг', group: 'cardio' } });
     if (i % 3 === 1) s.push({ id: id++, type: 'meditation', duration_seconds: 480, started_at: at(21), details: { practice: 'bodyscan', title: 'Сканування тіла' } });

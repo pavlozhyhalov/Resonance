@@ -85,6 +85,12 @@ export const patches = [
 
   [`o("span",{text:": "+__rsWaterL(watermap[p])+" л"})`, `o("span",{text:": "}),o("span",{text:__rsWaterL(watermap[p])+" л"})`],
 
+  // місток, вис і 4-7-8 (затримка 7 с) — не в застосунку
+  [`,{route:"exrun?type=backbend",title:"Прогин (місток)",tagline:"Гнучкість спини й грудей"},{route:"exrun?type=hang",title:"Вис на перекладині",tagline:"Сила хвата"}]`, `]`],
+  { cut: [`,backbend:{title:"Прогин (місток)"`, `};var __RS_CARDIO=`] },
+  [`let s=e&&e.type||"plank",r=__rsExDef(s),GX`, `let s=e&&e.type||"plank";if(s==="hang"||s==="backbend"){C("exercises");return()=>{}}let r=__rsExDef(s),GX`],
+  [`r478:"4-7-8 breathing sleep music",`, ``],
+
   // список звичок спочатку порожній — без «Нікотин» і «Алкоголь» за замовчуванням
   [`await P.from("habits").insert([{name:"Нікотин",sort_order:1},{name:"Алкоголь",sort_order:2}])`, ''],
 
@@ -148,7 +154,7 @@ export const patterns = [
 ];
 
 // чого не має бути ніде в застосунку (код, переклади, стилі)
-export const forbidden = [
+export const forbidden = [/r478|type:"backbend|type=backbend|type=hang|[,{]hang:|Прогин \(|Вис на пер/, 
   /supabase/i, /umami/i, /gmail/i, /youtube|spotify|soundcloud|deezer|music\.apple/i, /pubmed|wikipedia/i, /gemini|openai|\bAI\b/, /наставник/i, /mentor/i,
   /Вім[аі]? Хоф/i, /Wim Hof/i, /solfeggio/i, /binaural|бінаур/i, /імунітет|immun/i, /дофамін|dopamin/i, /тривог|anxi|angst|lęk\b|ansiedad|anxiét/i,
   /(?<!про)холод|\bcold (?!\.)|ice bath|крижан/i, /пульс|HRV|тиск[ую]? і |кровообіг/i, /парасимпат|нервов/i, /засин|заснут/i, /спільнот|communit(?!y:\(\)|y-)/i, /пароль|password/i, /акаунт|account\b/i,
