@@ -1,0 +1,52 @@
+# Застосунок iOS (native/): перевірка у браузері, збірка для симулятора без підпису й запуск на симуляторі iPhone.
+# Завантаження в TestFlight — не тут: ключів Apple у цьому (публічному) репозиторії немає й бути не повинно (docs/ios/RELEASE.md).
+name: iOS
+on:
+  push:
+    paths: ['native/**', 'app.bundle.js', 'styles.css', 'css/**', 'i18n/**', '.github/workflows/ios.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npm i --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium && node build.mjs && node test/run.mjs
+        working-directory: native
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Xcode 26+
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Збірка вебчастини
+        working-directory: native
+        run: npm ci --no-audit --no-fund && node build.mjs && npx cap sync ios && git diff --exit-code -- ios
+      - name: Збірка для симулятора
+        working-directory: native/ios/App
+        run: |
+          plutil -lint App/Info.plist App/PrivacyInfo.xcprivacy App/*.lproj/InfoPlist.strings
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath $RUNNER_TEMP/dd CODE_SIGNING_ALLOWED=NO build > $RUNNER_TEMP/build.log 2>&1 \
+            || { grep -E "error:|warning: .*(App/App|Resonance)" $RUNNER_TEMP/build.log | head -40; tail -30 $RUNNER_TEMP/build.log; exit 1; }
+      - name: Запуск на симуляторі
+        run: bash native/test/simulator.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: ${{ runner.temp }}/shots

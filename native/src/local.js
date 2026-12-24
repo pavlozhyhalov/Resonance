@@ -307,6 +307,7 @@
     });
     tables.sessions = tables.sessions.filter(function (s) { return typeof s.type === 'string' && !isNaN(Date.parse(s.started_at)); });
     tables.sessions.forEach(function (s) {
+      if (s.type === 'cold') s.type = 'other'; else if (s.type === 'frequency') s.type = 'meditation';   // практики, яких тут немає: час і дні лишаються
       if (!s.details || typeof s.details !== 'object') s.details = {};
       if ((s.type === 'lang' || s.type === 'craft') && s.details.item_id && !tables.learn_items.some(function (x) { return x.id === s.details.item_id; }))
         tables.learn_items.push({ id: s.details.item_id, user_id: UID, kind: s.type, name: String(s.details.name || '—'), sort_order: 0, created_at: s.started_at });
@@ -351,6 +352,13 @@
   // колір годинника й заряду — за темою застосунку, а не системи
   function bars() { var b = plugin('SystemBars') || plugin('StatusBar'); if (b && b.setStyle) try { var p = b.setStyle({ style: document.documentElement.getAttribute('data-mode') === 'dark' ? 'DARK' : 'LIGHT' }); p && p.catch && p.catch(function () {}); } catch (e) {} }
   new MutationObserver(bars).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+
+  // екран не гасне під час таймера (модуль ResonanceScreen у AppViewController.swift)
+  var screen_ = plugin('ResonanceScreen');
+  if (screen_) try {
+    var awake = function (on) { return screen_.keepAwake({ on: on }); };
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: function () { return awake(true).then(function () { return { release: function () { return awake(false); } }; }); } } });
+  } catch (e) {}
 
   var RSL = window.RSL = {
     client: client, saveError: null, text: { reminder: function () { return 'Resonance'; } },

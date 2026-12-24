@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Resonance";
+"NSCameraUsageDescription" = "L’appareil photo sert uniquement si tu prends une photo de profil. Elle reste sur l’appareil.";
+"NSPhotoLibraryUsageDescription" = "Les photos servent uniquement si tu choisis une image de profil. Elle reste sur l’appareil.";

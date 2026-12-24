@@ -174,7 +174,8 @@ function Ll(id, s) {
   var bks = function (n) { return [T7('Прочитано книг: ' + n, 'Прочитано книг: ' + n, 'Books read: ' + n, 'Przeczytane książki: ' + n, 'Libros leídos: ' + n, 'Livres lus : ' + n, 'Gelesene Bücher: ' + n), s.booksRead >= n]; };
   var first = [T7('Перше заняття', 'Первое занятие', 'First session', 'Pierwsza sesja', 'Primera sesión', 'Première séance', 'Erste Einheit'), (s.sessions || s.min || 0) > 0];
   var list = id === 'knowledge' ? [first, bks(1), hrs(10), bks(3), hrs(50), bks(10)] : [first, ses(10), hrs(1), ses(30), hrs(5), ses(100), hrs(20)];
-  return list.map(function (x) { return { label: x[0], crit: x[1] ? T7('виконано', 'выполнено', 'done', 'gotowe', 'hecho', 'terminé', 'geschafft') : T7('у процесі', 'в процессе', 'in progress', 'w toku', 'en curso', 'en cours', 'läuft'), done: x[1] }; });
+  var cur = list.findIndex(function (x) { return !x[1]; });
+  return list.map(function (x, i) { return { label: x[0], crit: !x[1] && i !== cur ? '' : x[1] ? T7('виконано', 'выполнено', 'done', 'gotowe', 'hecho', 'terminé', 'geschafft') : T7('у процесі', 'в процессе', 'in progress', 'w toku', 'en curso', 'en cours', 'läuft'), done: x[1] }; });
 }
 function Nl(id, s) {
   var h = function (m) { m = Math.round(m || 0); var a = Math.floor(m / 60), b = m % 60; return a ? a + ' год' + (b ? ' ' + b + ' хв' : '') : b + ' хв'; };

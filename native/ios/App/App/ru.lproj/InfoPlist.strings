@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Resonance";
+"NSCameraUsageDescription" = "Камера нужна, только если ты делаешь фото для профиля. Оно остаётся на устройстве.";
+"NSPhotoLibraryUsageDescription" = "Фото нужны, только если ты выбираешь изображение профиля. Оно остаётся на устройстве.";

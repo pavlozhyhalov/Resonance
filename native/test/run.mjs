@@ -82,14 +82,16 @@ const pass = async p => { await p.click('.gate-check'); await p.click('.gate .bt
 const go = async (p, r) => { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(60); await p.waitForFunction(() => !document.querySelector('#view .spinner'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(40); };
 const fill = async (p, data) => { await p.evaluate(async t => { await RSL.importData(RSL.readImport(t)); }, JSON.stringify(data)); await p.reload(); await p.waitForSelector('.topbar'); await p.waitForTimeout(300); };
 
+const parts = [];
+const part = f => parts.push(f());
 /* 1. вікно безпеки */
-{
+part(async () => {
   const p = await open({ lang: 'uk' });
   ok(await p.isDisabled('.gate .btn.primary'), 'без позначки почати не можна');
   await p.reload(); await p.waitForSelector('.gate'); ok(true, '');
   await pass(p); await p.reload(); await p.waitForSelector('.topbar'); ok(!await p.$('.gate'), 'вікно безпеки — один раз');
   ok(!p.errs.length, 'помилки: ' + p.errs); await p.context().close();
-}
+});
 /* 2. усі сторінки × мови, порожньо і з даними */
 const seen = new Set();
 const crawl = async (lang, full) => {
@@ -101,8 +103,8 @@ const crawl = async (lang, full) => {
   const check = (text, where) => {
     if (/\bnull\b|undefined|\[object|NaN/.test(text)) ok(false, `${where}: сміття «${text.match(/.{0,30}(\bnull\b|undefined|\[object|NaN).{0,20}/)[0]}»`);
     for (const f of forbidden) if (f.test(text)) ok(false, `${where}: заборонене ${f}: ${text.match(new RegExp('.{0,30}(?:' + f.source + ').{0,20}', f.flags))[0]}`);
-    if (!['uk', 'ru'].includes(lang)) { const t = text.replace(/Українська|Русский/g, ''); const c = t.match(/[^\n]*[а-яіїєґ][^\n]*/i); if (c && !seen.has(lang + c[0])) { seen.add(lang + c[0]); ok(false, `${where}: не перекладено «${c[0]}»`); } }
-    if (lang === 'ru') { const c = text.replace(/Українська/g, '').match(/[^\n]*[іїєґ][^\n]*/i); if (c && !seen.has(lang + c[0])) { seen.add(lang + c[0]); ok(false, `${where}: не перекладено «${c[0]}»`); } }
+    if (!['uk', 'ru'].includes(lang)) { const t = text.replace(/Українська|Русский/g, ''); for (const c of t.match(/[^\n]*[а-яіїєґ][^\n]*/gi) || []) if (!seen.has(lang + c)) { seen.add(lang + c); ok(false, `${where}: не перекладено «${c}»`); } }
+    if (lang === 'ru') { for (const c of text.replace(/Українська/g, '').match(/[^\n]*[іїєґ][^\n]*/gi) || []) if (!seen.has(lang + c)) { seen.add(lang + c); ok(false, `${where}: не перекладено «${c}»`); } }
   };
   check(gateText, lang + ' gate');
   await p.click('.hamburger'); await p.waitForTimeout(80); check(await p.innerText('.drawer'), lang + ' меню'); await p.click('.drawer-close');
@@ -119,9 +121,9 @@ const crawl = async (lang, full) => {
   await p.context().close();
 };
 const jobs = LANGS.flatMap(l => [[l, false], [l, true]]);
-await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let j; (j = jobs.shift());) await crawl(...j); }));
+for (let i = 0; i < 6; i++) part(async () => { for (let j; (j = jobs.shift());) await crawl(...j); });
 /* 3. дії й збереження після перезапуску */
-{
+part(async () => {
   const p = await open({ lang: 'en', mock: true }); await pass(p);
   await go(p, 'exrun?type=run'); await p.click('.ex-min-chip >> nth=2'); await p.click('.ex-log-card .btn.primary'); await p.waitForTimeout(150);
   await go(p, 'water'); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: 500 })); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: -700 }));
@@ -160,9 +162,9 @@ await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let j; (j = jobs.shi
   // файл є, але не читається → не починати з нуля
   await p.addInitScript(() => { window.__failRead = true; }); await p.reload(); await p.waitForSelector('[aria-label=Retry]'); ok(!await p.$('.gate'), 'недоступний файл не затирається');
   ok(p.errs.filter(e => !/locked/.test(e)).length === 0, 'помилки: ' + p.errs); await p.context().close();
-}
+});
 /* 4. експорт із вебверсії */
-{
+part(async () => {
   const p = await open({ lang: 'uk', mock: true }); await pass(p);
   const web = { app: 'Resonance', account: { id: 'u', email: 'a@b.c' }, data: { profiles: [{ user_id: 'u', name: 'X' }], settings: [{ user_id: 'u', data: { persona: { name: 'X', avatar: 'javascript:alert(1)' }, assistant: { name: 'Q' }, nav: ['cold'] } }],
     sessions: [{ id: 5, user_id: 'u', type: 'wimhof', duration_seconds: 600, started_at: '2026-10-01T07:00:00+00:00', details: { rounds: 3, retentions: [60, 90], max: 90 } }, { id: 6, user_id: 'u', type: 'cold', duration_seconds: 120, started_at: '2026-10-02T07:00:00+00:00', details: { mode: 'shower' } }, { id: 7, user_id: 'u', type: 'lang', duration_seconds: 600, started_at: '2026-10-02T08:00:00+00:00', details: { item_id: 'z', name: 'English' } }, { id: 8, type: 'frequency', started_at: 'хибна', details: null }], assistant_threads: [{ id: 1, messages: ['secret'] }], habits: [{ id: 3, name: 'H', kind: 'bad', active: true, sort_order: 1 }] } };
@@ -171,16 +173,22 @@ await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let j; (j = jobs.shi
   ok(r.s.length === 3 && r.s.every(x => x.user_id === 'local'), 'заняття з вебу'); ok(r.l.length === 1 && r.l[0].name === 'English', 'мову відновлено із занять'); ok(!r.set.persona.avatar && !r.set.assistant && !r.set.nav, 'зайве відкинуто'); ok(r.next === 9, 'нові id після найбільшого: ' + r.next); ok(!/secret|a@b\.c/.test(r.dump), 'листування й пошта не потрапляють у копію');
   for (const x of ['home', 'calendar', 'analytics', 'rozvytok']) { await go(p, x); const t = await p.innerText('#view'); ok(!/Хоф|Холод|Частоти/i.test(t), x + ': старі назви після перенесення'); }
   await p.evaluate(() => { history.replaceState(null, '', '#/calendar?'); }); ok(!p.errs.length, 'помилки: ' + p.errs); await p.context().close();
-}
+});
+/* файл записів для симулятора в CI */
+if (process.argv.includes('--fixture')) part(async () => {
+  const p = await open({ lang: 'en', mock: true }); await pass(p); await fill(p, seed()); await p.evaluate(() => RSL.flush());
+  fs.writeFileSync(path.join(here, 'fixture.json'), await p.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('__fs'))).sort((a, b) => JSON.parse(b).seq - JSON.parse(a).seq)[0])); await p.context().close();
+});
 /* 5. знімки для перегляду */
 if (shots) {
   fs.mkdirSync(path.join(here, 'shots'), { recursive: true });
-  for (const [lang, dark] of [['uk', false], ['en', true]]) {
+  for (const [lang, dark] of [['uk', false], ['en', true]]) part(async () => {
     const p = await open({ lang, dark, mock: true }); await p.screenshot({ path: path.join(here, `shots/${lang}-gate.png`), fullPage: true }); await pass(p); await fill(p, seed());
     for (const r of ['home', 'breathing', 'pattern?type=box', 'antistress', 'exercises', 'rozvytok', 'branch?id=breath', 'habits', 'tasks', 'calendar', 'analytics', 'settings', 'privacy', 'water', 'books', 'yoga', 'xpinfo', 'support']) { await go(p, r); await p.waitForTimeout(350); await p.screenshot({ path: path.join(here, `shots/${lang}-${r.replace(/\W+/g, '-')}.png`), fullPage: true }); }
     await go(p, 'home'); await p.click('.hamburger'); await p.waitForTimeout(600); await p.screenshot({ path: path.join(here, `shots/${lang}-menu.png`) }); await p.context().close();
-  }
+  });
 }
+await Promise.all(parts);
 await browser.close(); srv.close();
 console.log(`${bad ? 'Є ЗБОЇ' : 'УСЕ ГАРАЗД'}: ${good} перевірок пройдено, ${bad} збоїв`);
 process.exit(bad ? 1 : 0);

@@ -8,7 +8,7 @@ import path from 'node:path';
 import * as acorn from 'acorn';
 import * as esbuild from 'esbuild';
 import * as eslintScope from 'eslint-scope';
-import { patches, dropRoutes, strings, forbidden } from './src/patches.mjs';
+import { patches, dropRoutes, strings, patterns, forbidden } from './src/patches.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const web = path.join(here, '..'), www = path.join(here, 'www');
@@ -113,7 +113,7 @@ for (const lang of ['ru', 'en', 'pl', 'es', 'fr', 'de']) {
   fs.writeFileSync(path.join(www, `i18n/${lang}.json`), JSON.stringify(kept));
   texts.push(Object.values(kept).join('\n'));
 }
-const pats = JSON.parse(read(path.join(web, 'i18n/patterns.json'))).filter(p => !forbidden.some(f => f.test(JSON.stringify(p))));
+const pats = patterns.concat(JSON.parse(read(path.join(web, 'i18n/patterns.json'))).filter(p => !forbidden.some(f => f.test(JSON.stringify(p)))));
 fs.writeFileSync(path.join(www, 'i18n/patterns.json'), JSON.stringify(pats));
 fs.writeFileSync(path.join(www, 'app.js'), app);
 fs.copyFileSync(path.join(here, 'src/index.html'), path.join(www, 'index.html'));

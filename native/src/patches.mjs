@@ -75,12 +75,15 @@ export const patches = [
   [`["count","Сесії"],["retention","Затримки"]]`, `["count","Сесії"]]`],
   [`["wimhof","Дихання"],["cold","Холод"],["exercise","Вправи"],["frequency","Частоти"]],e.type`, `["wimhof","Дихання"],["exercise","Вправи"],["meditation","Релаксація"]],e.type`],
   [`,o("button",{class:"analyze-btn an-export",onclick:function(){__rsExportPDF(e,s,rr)},text:"⤓ PDF"})`, ''],
-  [`Ri={frequency:"Частоти",wimhof:"Дихання",cold:"Холод",exercise:"Вправи",meditation:"Практики"}`, `Ri={frequency:"Інше",wimhof:"Дихання",cold:"Інше",exercise:"Вправи",meditation:"Релаксація"}`],
-  [`frequency:{label:"Частоти",`, `frequency:{label:"Інше",`, 2],
-  [`cold:{label:"Холод",cls`, `cold:{label:"Інше",cls`],
+  [`Ri={frequency:"Частоти",wimhof:"Дихання",cold:"Холод",exercise:"Вправи",meditation:"Практики"}`, `Ri={wimhof:"Дихання",exercise:"Вправи",meditation:"Релаксація"}`],
+  [`var wr={frequency:{label:"Частоти",`, `var wr={frequency:{label:"Релаксація",`],
+  [`cold:{label:"Холод",cls`, `other:{label:"Інше",cls`],
+  [`return s.replace(".",",")}function __rsWaterPortion`, `return __rsGetLang()==="en"?s:s.replace(".",",")}function __rsWaterPortion`],
   [`meditation:{label:"Медитація",`, `meditation:{label:"Релаксація",`],
 
   [`text:fi(mins)+" · "+cfg.unitLabel`, `text:__rsTx(fi(mins))+" · "+cfg.unitLabel`],
+
+  [`o("span",{text:": "+__rsWaterL(watermap[p])+" л"})`, `o("span",{text:": "}),o("span",{text:__rsWaterL(watermap[p])+" л"})`],
 
   // список звичок спочатку порожній — без «Нікотин» і «Алкоголь» за замовчуванням
   [`await P.from("habits").insert([{name:"Нікотин",sort_order:1},{name:"Алкоголь",sort_order:2}])`, ''],
@@ -107,6 +110,8 @@ export const strings = {
   'Персонаж': S('Персонаж', 'Character', 'Postać', 'Personaje', 'Personnage', 'Charakter'),
   'Обери техніку — на її сторінці опис і таймер.': S('Выбери технику — на её странице описание и таймер.', 'Pick a technique — its page has a description and a timer.', 'Wybierz technikę — na jej stronie jest opis i minutnik.', 'Elige una técnica: su página tiene descripción y temporizador.', 'Choisis une technique : sa page contient une description et un minuteur.', 'Wähle eine Technik — auf ihrer Seite findest du Beschreibung und Timer.'),
   'Обери вправу — на її сторінці опис і таймер.': S('Выбери упражнение — на его странице описание и таймер.', 'Pick an exercise — its page has a description and a timer.', 'Wybierz ćwiczenie — na jego stronie jest opis i minutnik.', 'Elige un ejercicio: su página tiene descripción y temporizador.', 'Choisis un exercice : sa page contient une description et un minuteur.', 'Wähle eine Übung — auf ihrer Seite findest du Beschreibung und Timer.'),
+  'Рівень ніколи не падає і не обнуляється. Пропустив день — просто не додався ще один день, але все зароблене лишається. Можна спокійно продовжувати з будь-якого місця, без страху втратити прогрес.': S('Уровень никогда не падает и не обнуляется. Пропустил день — просто не добавился ещё один, но всё заработанное остаётся. Можно спокойно продолжать с любого места.', 'Your level never drops or resets. If you miss a day, nothing is added, but everything you’ve earned stays. Pick up again whenever you like.', 'Poziom nigdy nie spada ani się nie zeruje. Opuszczony dzień po prostu się nie dolicza, a cały dorobek zostaje. Możesz wrócić w dowolnej chwili.', 'El nivel nunca baja ni se reinicia. Si te saltas un día, simplemente no suma, pero conservas todo lo ganado. Puedes retomarlo cuando quieras.', 'Le niveau ne baisse jamais et ne repart pas à zéro. Un jour manqué ne s’ajoute pas, mais tout ce que tu as gagné reste. Reprends quand tu veux.', 'Dein Level sinkt nie und wird nicht zurückgesetzt. Ein ausgelassener Tag zählt einfach nicht dazu, alles Erreichte bleibt. Du kannst jederzeit weitermachen.'),
+  'Рівні за днями практики': S('Уровни по дням практики', 'Levels by practice days', 'Poziomy według dni praktyki', 'Niveles por días de práctica', 'Niveaux par jours de pratique', 'Level nach Übungstagen'),
   'до XP за серію': S('к XP за серию', 'XP for your streak', 'do XP za serię', 'a la XP por la racha', 'd’XP pour la série', 'XP für die Serie'),
   'Звички:': S('Привычки:', 'Habits:', 'Nawyki:', 'Hábitos:', 'Habitudes :', 'Gewohnheiten:'),
   'Вдих': S('Вдох', 'Inhale', 'Wdech', 'Inhala', 'Inspire', 'Einatmen'),
@@ -133,6 +138,14 @@ export const strings = {
   'Якщо о цей час практики ще не було — телефон нагадає сповіщенням.': S('Если к этому времени практики ещё не было — телефон напомнит уведомлением.', 'If you haven’t practised by this time, your phone will send you a notification.', 'Jeśli do tej pory nie było praktyki, telefon przypomni powiadomieniem.', 'Si a esa hora aún no has practicado, el teléfono te avisará con una notificación.', 'Si tu n’as pas encore pratiqué à cette heure-là, ton téléphone t’enverra une notification.', 'Wenn du bis dahin noch nicht geübt hast, erinnert dich dein Telefon mit einer Mitteilung.'),
   'Дихання й вправи. Сила, витривалість і контроль над тілом.': S('Дыхание и упражнения. Сила, выносливость и контроль над телом.', 'Breathing and exercises. Strength, endurance and body control.', 'Oddech i ćwiczenia. Siła, wytrzymałość i kontrola nad ciałem.', 'Respiración y ejercicios. Fuerza, resistencia y control del cuerpo.', 'Respiration et exercices. Force, endurance et contrôle du corps.', 'Atmung und Übungen. Kraft, Ausdauer und Körperkontrolle.'),
 };
+
+const PT = (p, ru, en, pl, es, fr, de) => ({ p, ru, en, pl, es, fr, de });
+export const patterns = [
+  PT('^Вода: ([\\d.,]+) л$', 'Вода: $1 л', 'Water: $1 L', 'Woda: $1 l', 'Agua: $1 l', 'Eau : $1 l', 'Wasser: $1 l'),
+  PT('^(\\d+) днів практики$', '$1 дней практики', '$1 practice days', '$1 dni praktyki', '$1 días de práctica', '$1 jours de pratique', '$1 Übungstage'),
+  PT('^Зараз: рівень (\\d+)\\. Усього днів практики — (\\d+)\\. До (\\d+) рівня — ще (\\d+) днів практики\\.$', 'Сейчас: уровень $1. Всего дней практики — $2. До уровня $3 — ещё $4.', 'Now: level $1. Practice days so far: $2. To level $3: $4 more.', 'Teraz: poziom $1. Dni praktyki łącznie: $2. Do poziomu $3: jeszcze $4.', 'Ahora: nivel $1. Días de práctica: $2. Hasta el nivel $3: $4 más.', 'Actuellement : niveau $1. Jours de pratique : $2. Avant le niveau $3 : encore $4.', 'Aktuell: Level $1. Übungstage insgesamt: $2. Bis Level $3: noch $4.'),
+  PT('^Зараз: рівень (\\d+)\\. Усього днів практики — (\\d+)\\. Це максимальний рівень\\.$', 'Сейчас: уровень $1. Всего дней практики — $2. Это максимальный уровень.', 'Now: level $1. Practice days so far: $2. This is the top level.', 'Teraz: poziom $1. Dni praktyki łącznie: $2. To najwyższy poziom.', 'Ahora: nivel $1. Días de práctica: $2. Es el nivel máximo.', 'Actuellement : niveau $1. Jours de pratique : $2. C’est le niveau maximal.', 'Aktuell: Level $1. Übungstage insgesamt: $2. Das ist das höchste Level.'),
+];
 
 // чого не має бути ніде в застосунку (код, переклади, стилі)
 export const forbidden = [

@@ -1,0 +1,11 @@
+{
+  "appId": "com.youresonance.app",
+  "appName": "Resonance",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Resonance",
+    "limitsNavigationsToAppBoundDomains": false,
+    "allowsLinkPreview": false
+  }
+}

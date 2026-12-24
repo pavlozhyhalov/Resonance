@@ -13,3 +13,5 @@ body{-webkit-touch-callout:none}
 .gate .btn[disabled]{opacity:.45}
 .read-body h3{margin:18px 0 6px;font-size:16px}
 .read-body h3:first-child{margin-top:0}
+.priv-actions{display:flex;flex-direction:column;gap:10px}
+.priv-actions .btn{margin:0}
