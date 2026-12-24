@@ -205,15 +205,15 @@
       } else if (texts.length) {
         return Promise.all(texts.map(function (t) { return store().keep(t); })).then(function () {}, function () {});
       }
-    }).then(function () { try { localStorage.setItem('rsl_ok', '1'); } catch (e) {} });
+    }).then(function () { loaded = true; try { localStorage.setItem('rsl_ok', '1'); } catch (e) {} });
   }
 
-  var timer = 0, writing = null, dirty = false, wiped = false, lastLs = '', keptLs = {};
+  var timer = 0, writing = null, dirty = false, wiped = false, loaded = false, lastLs = '', keptLs = {};
   // система прибрала localStorage просто під час роботи — не записувати порожнечу поверх збереженого
   function lsNow() { return localStorage.getItem('rsl_ok') ? lsDump() : keptLs; }
   function flush() {
     clearTimeout(timer); timer = 0;
-    if (wiped) return Promise.resolve();
+    if (wiped || !loaded) return Promise.resolve();   // доки записи не прочитано, писати не можна: порожній стан затер би їх
     if (writing) { dirty = true; return writing; }
     dirty = false;
     var ls = keptLs = lsNow(), seq = state.seq + 1;
@@ -233,6 +233,8 @@
   function onHide() { if (dirty || timer || JSON.stringify(lsNow()) !== lastLs) flush(); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') onHide(); else reminders.later(); });
   window.addEventListener('pagehide', onHide);
+  // налаштування живуть у localStorage: не чекати згортання (iOS може зупинити раніше, ніж запис завершиться)
+  setInterval(function () { if (loaded && !wiped && !writing && document.visibilityState === 'visible') onHide(); }, 2000);
 
   /* ---------- нагадування: лише локальні сповіщення iOS ---------- */
   var DAYS = 14, FIRST = 7100;

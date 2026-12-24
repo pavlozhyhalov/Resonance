@@ -90,7 +90,7 @@ part(async () => {
   await go(p, 'water'); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: 500 })); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: -700 }));
   await p.evaluate(async () => { const c = RSL.client; await c.from('habits').insert({ name: 'H', kind: 'bad' }).select('id').single(); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: true }, { onConflict: 'user_id,habit_id,day' }); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: false }, { onConflict: 'user_id,habit_id,day' }); });
   await go(p, 'exrun?type=plank'); await p.click('.btn.primary.big'); await p.waitForTimeout(3700); await p.click('.cold-running .btn.primary'); await p.waitForTimeout(300);
-  await p.evaluate(() => { localStorage.setItem('rsrc_water_goal', '2500'); }); await p.evaluate(() => RSL.flush());
+  await p.evaluate(() => { localStorage.setItem('rsrc_water_goal', '2500'); }); await p.waitForTimeout(2600);   // без flush: зберігається саме
   await p.evaluate(() => localStorage.clear());   // iOS прибрав localStorage
   await p.reload(); await p.waitForSelector('.topbar');
   const st = await p.evaluate(async () => { const c = RSL.client; return { s: (await c.from('sessions').select('*').order('started_at')).data, w: (await c.from('water_intake').select('ml').eq('day', '2026-01-02').maybeSingle()).data, h: (await c.from('habit_days').select('*')).data, goal: localStorage.getItem('rsrc_water_goal'), one: await c.from('books').select('*').eq('id', 'x').single(), files: Object.keys(JSON.parse(sessionStorage.getItem('__fs'))) }; });
@@ -122,7 +122,8 @@ part(async () => {
   await p.evaluate(async () => { window.__failWrite = false; await RSL.client.from('books').insert({ title: 'C' }); await RSL.flush(); }); ok(await p.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('__fs'))).some(t => /"B"/.test(t) && /"C"/.test(t))), 'після збою збережено все');
   // тека є, але недоступна; файл є, але не читається → не починати з нуля
   const p2 = await p.context().newPage(); await p2.addInitScript(native); await p2.addInitScript(() => { window.__failDir = true; }); await p2.goto(base); await p2.waitForSelector('[aria-label=Retry]'); ok(!await p2.$('.gate'), 'недоступна тека не сприймається як перший запуск'); await p2.close();
-  await p.addInitScript(() => { window.__failRead = true; }); await p.reload(); await p.waitForSelector('[aria-label=Retry]'); ok(!await p.$('.gate'), 'недоступний файл не затирається');
+  await p.addInitScript(() => { window.__failRead = true; }); await p.reload(); await p.waitForSelector('[aria-label=Retry]'); ok(!await p.$('.gate'), 'недоступний файл — не перший запуск');
+  const kept = await p.evaluate(() => sessionStorage.getItem('__fs')); await p.waitForTimeout(2600); await p.evaluate(async () => { window.dispatchEvent(new Event('pagehide')); await RSL.flush(); }); ok(await p.evaluate(() => sessionStorage.getItem('__fs')) === kept && kept.length > 1000, 'недоступний файл не затирається');
   ok(p.errs.filter(e => !/locked/.test(e)).length === 0, 'помилки: ' + p.errs); await p.context().close();
 });
 /* 4. експорт із вебверсії */

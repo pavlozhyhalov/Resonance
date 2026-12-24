@@ -26,7 +26,7 @@ C=$(xcrun simctl get_app_container "$DEV" $ID data)/Library/resonance
 xcrun simctl terminate "$DEV" $ID || true
 mkdir -p "$C"; rm -f "$C"/data-*.json; python3 - "$HERE/fixture.json" "$C/data-a.json" <<'P'
 import json, sys
-d = json.load(open(sys.argv[1])); d['local'].pop('rs_fp')   # налаштування відрізняються від збережених → перехід у фон має записати новий файл
+d = json.load(open(sys.argv[1])); d['local'].pop('rs_fp')   # налаштування відрізняються від збережених → застосунок має записати новий файл
 json.dump(d, open(sys.argv[2], 'w'), ensure_ascii=False)
 P
 BEFORE=$(data)
@@ -47,6 +47,6 @@ P
 swift "$OUT/ocr.swift" "$OUT/1-first.png" uk-UA | tee "$OUT/1.txt"; echo ---; swift "$OUT/ocr.swift" "$OUT/2-home.png" en-US | tee "$OUT/2.txt"
 grep -q "Не медичний" "$OUT/1.txt" || { echo "::error::Немає вікна безпеки"; exit 1; }
 grep -q "Alex" "$OUT/2.txt" || { echo "::error::Записи з файлу не показано"; exit 1; }
-[ "$AFTER" -gt "$BEFORE" ] || { echo "::error::Перехід у фон не записав файл"; exit 1; }
+[ "$AFTER" -gt "$BEFORE" ] || { echo "::error::Зміни налаштувань не записано у файл"; exit 1; }
 [ "$BEFORE" -gt 0 ] || { echo "::error::Немає даних"; exit 1; }
 echo OK
