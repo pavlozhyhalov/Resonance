@@ -166,7 +166,7 @@ part(async () => {   // створення, квести, межі досвід�
   await go(p, 'settings'); await p.click('.rg-game .switch >> nth=0'); await p.waitForFunction(() => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg')); x = await st(); ok(x.set.hero.cloak === 3 && x.set.hero.mute === true, 'герой і звук збереглись');
   // перемикач у шапці й у меню: туди й назад, фон розділу є лише у грі
   const inGame = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v), head = () => p.evaluate(() => getComputedStyle(document.querySelector('.page-head')).backgroundImage);
-  await go(p, 'breathing'); ok(/\/3d\/w?1[dn]\.webp/.test(await head()), 'ігрова шапка розділу: ' + await head());
+  await go(p, 'breathing'); ok(/\/3d\/[was]?1[dn]\.webp/.test(await head()), 'ігрова шапка розділу: ' + await head());
   await p.click('.topbar .rg-switch'); await p.waitForTimeout(150); await inGame(false); ok(await head() === 'none', 'звичайна шапка — без картинки'); ok(/breathing/.test(p.url()), 'перемикач лишає на тій самій сторінці');
   await p.click('.hamburger'); await p.waitForTimeout(500); await p.click('.drawer .rg-switch'); await p.waitForTimeout(150); await inGame(true); x = await st(); ok(x.set.hero.cloak === 3 && !x.set.hero.calm, 'перемикач у меню повертає гру й героя');
   // копія зі зіпсованим героєм
@@ -183,7 +183,7 @@ part(async () => {   // анімація наживо, перехід день/�
 }, 'game');
 part(async () => {   // пори року, дихання разом із героєм, звуки природи
   const p = await open({ lang: 'pl', mock: true }); await pass(p); const bg = () => p.$eval('.rg-home .rg-bg', i => i.getAttribute('src')), at = async d => { await p.clock.setFixedTime(new Date(d)); await go(p, 'home'); await p.reload(); await p.waitForSelector('.rg-quests'); return bg(); };
-  ok(/^3d\/w0[dn]/.test(await at('2027-01-10T12:00:00')), 'січень — зима: ' + await bg()); ok(/^3d\/0[dn]/.test(await at('2027-04-10T12:00:00')), 'квітень — без снігу'); ok(/^3d\/0[dn]/.test(await at('2027-07-10T12:00:00')), 'липень'); ok(/^3d\/w0[dn]/.test(await at('2027-12-01T12:00:00')), 'грудень — зима');
+  ok(/^3d\/w0[dn]/.test(await at('2027-01-10T12:00:00')), 'січень — зима: ' + await bg()); ok(/^3d\/s0[dn]/.test(await at('2027-04-10T12:00:00')), 'квітень — весна'); ok(/^3d\/a0[dn]/.test(await at('2027-10-10T12:00:00')), 'жовтень — осінь'); ok(/^3d\/0[dn]/.test(await at('2027-07-10T12:00:00')), 'липень'); ok(/^3d\/w0[dn]/.test(await at('2027-12-01T12:00:00')), 'грудень — зима');
   await p.context().close();
   const q = await open({ lang: 'fr', mock: true }); await pass(q); await go(q, 'pattern?type=box'); await q.click('.wh-config .toggle-row >> nth=1 >> .switch'); await q.waitForTimeout(300); ok(await q.evaluate(async () => (await RSL.client.from('settings').select('data').maybeSingle()).data.data.hero.amb) === true, 'звуки природи ввімкнено');
   await q.click('#view .btn.primary.big'); await q.waitForSelector('.rg-breath-scene.ready', { timeout: 25000 }); await q.waitForSelector('.rg-breath-box .orb.inhale', { timeout: 15000 }); await q.waitForSelector('.rg-breath-box .orb.exhale', { timeout: 15000 }); ok(true, 'коло дихає'); await go(q, 'home');

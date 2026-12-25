@@ -197,7 +197,7 @@ function __rgSeason() {   // 0 зима, 1 весна, 2 літо, 3 осінь 
   var m = Math.floor((new Date().getMonth() + 1) % 12 / 3), z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_e) {}
   return /^(Australia|Antarctica)\/|Buenos_Aires|Argentina|Santiago|Montevideo|Asuncion|Sao_Paulo|Porto_Alegre|La_Paz|Lima|Johannesburg|Auckland|Harare|Maputo/.test(z) ? (m + 2) % 4 : m;
 }
-function __rgBg(reg) { return '3d/' + (__rgSeason() ? '' : 'w') + reg + (__rgDark() ? 'n' : 'd') + '.webp?h=__3D_V__'; }
+function __rgBg(reg) { return '3d/' + (__rgSeason() && typeof reg === 'string' && reg[0] === 'c' ? '' : ['w', 's', '', 'a'][__rgSeason()]) + reg + (__rgDark() ? 'n' : 'd') + '.webp?h=__3D_V__'; }
 if (window.MutationObserver) new MutationObserver(function () {   // день і ніч міняються разом з темою
   document.querySelectorAll('img.rg-bg').forEach(function (i) { i.src = __rgBg(i.dataset.reg); }); document.querySelectorAll('.rg-3d').forEach(function (e) { if (e.__o) e.__o.dark = __rgDark(); }); __rgWorld();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
