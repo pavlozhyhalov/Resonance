@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => {
 let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
 const b = await webkit.launch(), c = await b.newContext({ ...devices['iPhone 14'], locale: 'uk-UA' }), p = await c.newPage(), errs = [];
 p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(60000);
-const shot = n => p.screenshot({ path: path.join(out, n + '.png') }), go = async r => { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(1500); };
+const shot = async n => { await p.screenshot({ path: path.join(out, n + '.png') }); console.log('@@' + n + ' ' + (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64')); }, go = async r => { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(1500); };
 try {
   await p.goto(`http://localhost:${srv.address().port}/`); await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create');
   const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')); console.log('WebGL2:', gl);
