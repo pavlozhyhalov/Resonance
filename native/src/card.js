@@ -2,15 +2,15 @@
 var __rgCardWord = () => T7('Картка героя', 'Карточка героя', 'Hero card', 'Karta bohatera', 'Tarjeta del héroe', 'Carte du héros', 'Heldenkarte');
 function __rgPicture(src) { return new Promise(function (ok, no) { var i = document.createElement('img'); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
 async function __rgPoster() {
-  var st = await Ts(), h = __rg.hero, lvl = st.will.level, reg = __rgTier(lvl), W = 1080, H = 1350, S = 1030, gear = __rgGear(), crop = __rgCrop(gear[0] < 0 ? 1.12 : 1, .5, .93);
-  var state = { look: { skin: h.skin, hair: h.hair, hairC: h.hairC, cloak: h.cloak, beard: h.beard ? 1 : 0 }, path: h.path || 0, tier: reg, gear: gear, pet: __rgPet() < 0 ? null : __rgPet(), petS: (__rg.bond || {}).size || .75, petWear: __rgPetWear() };
+  var st = await Ts(), h = __rg.hero, lvl = st.will.level, tier = __rgTier(lvl), land = __rgLand(), reg = __rgHomeReg(tier), W = 1080, H = 1350, S = 1030, gear = __rgGear(), crop = __rgCrop(gear[0] < 0 ? 1.12 : 1, .5, .93);
+  var state = { look: { skin: h.skin, hair: h.hair, hairC: h.hairC, cloak: h.cloak, beard: h.beard ? 1 : 0 }, path: h.path || 0, tier: tier, gear: gear, pet: __rgPet() < 0 ? null : __rgPet(), petS: (__rg.bond || {}).size || .75, petWear: __rgPetWear() };
   var R = await (state.pet != null || gear.some(function (v) { return v >= 0; }) ? __rgMore() : __rg3d()); await document.fonts.load('700 80px Philosopher', 'AbcЇжк');
-  var pics = await Promise.all([__rgPicture(__rgBg(reg)), __rgPicture(R.shot(state, W / 2, S / 2, 'scene', { crop: crop, reg: reg, dark: __rgDark(), x: state.pet == null ? 0 : -.12, turn: .28, season: __rgSeason(), petX: .66, petZ: .3 }))]);
+  var pics = await Promise.all([__rgPicture(__rgBg(reg)), __rgPicture(R.shot(state, W / 2, S / 2, 'scene', { crop: crop, reg: reg, dark: __rgDark(), x: state.pet == null ? 0 : -.12, turn: .28, season: reg > 5 ? reg - 2 : __rgSeason(), petX: .66, petZ: .3 }))]);
   var c = document.createElement('canvas'), g = c.getContext('2d'), b = crop(W, S); c.width = W; c.height = H;
   g.fillStyle = '#12261D'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, W, S); g.clip(); g.drawImage(pics[0], -b[2], -b[3], b[0], b[1]); g.drawImage(pics[1], 0, 0, W, S); g.restore();
   var f = g.createLinearGradient(0, S - 150, 0, S); f.addColorStop(0, 'rgba(18,38,29,0)'); f.addColorStop(1, '#12261D'); g.fillStyle = f; g.fillRect(0, S - 150, W, 151);
   var line = function (text, y, size, color) { g.fillStyle = color; g.textAlign = 'center'; do g.font = '700 ' + size + 'px Philosopher, Georgia, serif'; while (g.measureText(text).width > W - 160 && (size -= 2) > 20); g.fillText(text, W / 2, y); };
-  line((st.persona && st.persona.name) || __rgPaths[state.path].name(), S + 78, 92, '#FFF6DC'); line(__rgPaths[state.path].name() + ' · ' + __rgLevel(lvl), S + 148, 46, '#EFC86B'); line(__rgPlaces[lvl - 1][0](), S + 208, 38, '#C9D3BC'); line('youresonance.com', H - 52, 30, '#8FA58F');
+  line((st.persona && st.persona.name) || __rgPaths[state.path].name(), S + 78, 92, '#FFF6DC'); line(__rgPaths[state.path].name() + ' · ' + __rgLevel(lvl), S + 148, 46, '#EFC86B'); line(land < 0 ? __rgPlaces[lvl - 1][0]() : __rgLands[land][0](), S + 208, 38, '#C9D3BC'); line('youresonance.com', H - 52, 30, '#8FA58F');
   g.strokeStyle = '#D9AE52'; g.lineWidth = 6; g.strokeRect(27, 27, W - 54, H - 54); g.lineWidth = 2; g.strokeRect(39, 39, W - 78, H - 78);
   g.fillStyle = '#EFC86B'; [[27, 27], [W - 27, 27], [27, H - 27], [W - 27, H - 27]].forEach(function (p) { g.save(); g.translate(p[0], p[1]); g.rotate(Math.PI / 4); g.fillRect(-13, -13, 26, 26); g.restore(); });
   return c;

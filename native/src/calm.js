@@ -33,7 +33,7 @@ function __rgAmbBuild(c, out, kind) {   // water — озеро, wind — гор
   else { add(br, 'lowpass', 240, .5, .34, .23, .25); add(br, 'bandpass', 480, .6, .14, .09, .6); }
   return { src: src, white: wh };
 }
-function __rgAmbKind() { var r = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', p = __rgPlaceOf[r]; return p === 1 ? 'water' : p === 2 || p === 3 ? 'wind' : 'fire'; }
+function __rgAmbKind() { var r = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', p = __rgPlaceOf[r], L = p < 0 && r !== 'lands' && r !== 'finds' ? __rgLand() : -1; if (L >= 0) return ['fire', 'water', 'water', 'wind', 'fire'][L]; return p === 1 ? 'water' : p === 2 || p === 3 ? 'wind' : 'fire'; }
 function __rgAmbStop() { var a = __rgAmb; clearInterval(a.t); a.t = 0; a.kind = ''; if (!a.out) return; var g = a.out, s = a.src; a.out = null; try { g.gain.cancelScheduledValues(a.c.currentTime); g.gain.setTargetAtTime(0, a.c.currentTime, .4); } catch (_e) {} setTimeout(function () { s.forEach(function (x) { try { x.stop(); } catch (_e) {} }); g.disconnect(); }, 2200); }
 function __rgAmbSync() {
   var on = __rg.on && __rg.hero && __rg.hero.amb && !document.hidden, k = __rgAmbKind(), a = __rgAmb; if (!on) { __rgAmbStop(); return; }

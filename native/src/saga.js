@@ -5,7 +5,7 @@
 var __rgNeed = [9, 9, 9, 12, 12, 12, 15, 15, 15, 15], __rgDeedLight = 3, __rgWinSparks = 5;
 function __rgSagaClean(s) {
   s = s && typeof s === 'object' ? s : {}; var day = function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; };
-  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7) };
+  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7), b: __rgInt(s.b, 5), bu: __rgInt(s.bu, 24), land: s.land === 0 ? 0 : __rgInt(s.land, 4) || -1, find: __rgInt(s.find, 32767), fd: day(s.fd) };
 }
 async function __rgSagaSave(p) { __rg.saga = Object.assign({}, __rg.saga, p); await Y.save({ saga: __rg.saga }); }
 function __rgWon() { return Math.min(10, (__rg.saga || {}).i || 0); }
@@ -33,6 +33,7 @@ function __rgItemPic(i, w, h) {
   }); }).catch(function () { b.append(M[__rgItems[i].icon]()); });
   return b;
 }
+function __rgBig() { return __rgMore().then(function (R) { return R.boss('3d/boss.bin?h=__3D_V__').then(function () { return R; }); }); }   // боси
 function __rgMore() { return __rg3d().then(function (R) { return R.more('3d/saga.bin?h=__3D_V__').then(function () { return R; }); }); }
 
 // ---------- супутник ----------
@@ -104,7 +105,7 @@ var __rgShades = [
 ];
 function __rgShadeName(i) { return __rgShades[i % 5][0]() + (i >= 5 && i < 10 ? ' II' : ''); }
 function __rgShadeNow() {   // null — сьогодні вже розсіяно, наступна прийде іншого дня
-  var s = __rg.saga; if (s.d === X()) return null; var need = __rgNeed[s.i] || 15; return { i: s.i, m: s.i % 5, need: need, u: Math.min(s.u, need), send: Math.max(0, Math.min(s.l, need - s.u)), item: s.i < 10 ? s.i : -1 };
+  var s = __rg.saga; if (s.d === X()) return null; var big = __rgBossNow(); if (big) return big; var need = __rgNeed[s.i] || 15; return { i: s.i, m: s.i % 5, need: need, u: Math.min(s.u, need), send: Math.max(0, Math.min(s.l, need - s.u)), item: s.i < 10 ? s.i : -1 };
 }
 function __rgShadeWord() { return T7('Тінь на шляху', 'Тень на пути', 'A shadow on the path', 'Cień na ścieżce', 'Una sombra en el camino', 'Une ombre sur le chemin', 'Ein Schatten auf dem Weg'); }
 function __rgLight(u, need) { return T7('Світло', 'Свет', 'Light', 'Światło', 'Luz', 'Lumière', 'Licht') + ' ' + u + ' / ' + need; }
@@ -115,12 +116,12 @@ function __rgSagaCard(will) {   // картка на головній: спер�
   if (__rgPet() < 0) return o('button', { class: 'card rg-line rg-side', onclick: function () { C('pet'); } }, __rgIcon('paw'), o('span', { class: 'rg-line-t' }, o('b', { text: T7('Хтось чекає на тебе біля стежки', 'Кто-то ждёт тебя у тропы', 'Someone is waiting by the path', 'Ktoś czeka na ciebie przy ścieżce', 'Alguien te espera junto al sendero', 'Quelqu’un t’attend au bord du sentier', 'Am Weg wartet jemand auf dich') }), o('small', { text: T7('Обери супутника', 'Выбери спутника', 'Choose a companion', 'Wybierz towarzysza', 'Elige un compañero', 'Choisis un compagnon', 'Wähle einen Begleiter') })), o('span', { class: 'rg-q-c', text: '›' }));
   if (will.activeDays < 1 && !__rg.saga.i && !__rg.saga.l) return '';
   var c = __rgShadeNow(); if (!c) return '';
-  return o('button', { class: 'card rg-line rg-side', onclick: function () { C('shadow'); } }, __rgIcon('ghost'), o('span', { class: 'rg-line-t' }, o('b', { text: __rgShadeName(c.i) }), __rgBar(c.u / c.need), o('small', { text: c.send ? T7('Можна надіслати світла: ' + c.send, 'Можно отправить света: ' + c.send, 'Light ready to send: ' + c.send, 'Światło do wysłania: ' + c.send, 'Luz lista para enviar: ' + c.send, 'Lumière à envoyer : ' + c.send, 'Licht zum Senden: ' + c.send) : __rgLight(c.u, c.need) })), o('span', { class: 'rg-q-c', text: '›' }));
+  return o('button', { class: 'card rg-line rg-side', onclick: function () { C('shadow'); } }, __rgIcon(c.boss == null ? 'ghost' : 'crown'), o('span', { class: 'rg-line-t' }, o('b', { text: c.boss == null ? __rgShadeName(c.i) : __rgBosses[c.boss][0]() }), __rgBar(c.u / c.need), o('small', { text: c.send ? T7('Можна надіслати світла: ' + c.send, 'Можно отправить света: ' + c.send, 'Light ready to send: ' + c.send, 'Światło do wysłania: ' + c.send, 'Luz lista para enviar: ' + c.send, 'Lumière à envoyer : ' + c.send, 'Licht zum Senden: ' + c.send) : __rgLight(c.u, c.need) })), o('span', { class: 'rg-q-c', text: '›' }));
 }
 async function __rgShadowPage(t) {
   var st = await Ts(), reg = __rgTier(st.will.level), c = __rgShadeNow(), busy = false;
-  __rgHead(t, c ? __rgShadeName(c.i) : __rgShadeWord(), c ? __rgShades[c.m][1]() : '');
-  var scene = __rgScene('rg-stage rg-duel', { reg: reg, tier: reg, x: -.62, turn: .55, petX: -1.12, petZ: .30, petTurn: .5, z: 1, px: .5, py: .93, shade: c ? { i: c.m, x: .66, z: -.15, s: c.i < 5 ? .92 : c.m === 4 ? .97 : 1.02 } : null });
+  var big = c && c.boss != null; __rgHead(t, big ? __rgBosses[c.boss][0]() : c ? __rgShadeName(c.i) : __rgShadeWord(), big ? __rgBosses[c.boss][1]() : c ? __rgShades[c.m][1]() : '');
+  var scene = __rgScene('rg-stage rg-duel', { reg: reg, tier: reg, x: -.62, turn: .55, petX: -1.12, petZ: .30, petTurn: .5, z: 1, px: .5, py: .93, shade: big ? { b: c.boss, calm: c.u / c.need * .8, x: .74, z: -1.0, s: .94, turn: -.42 } : c ? { i: c.m, x: .66, z: -.15, s: c.i < 5 ? .92 : c.m === 4 ? .97 : 1.02 } : null });
   t.append(scene);
   if (!c) { t.append(o('div', { class: 'card rg-center' }, o('p', { text: __rgGone() }), o('button', { class: 'btn primary block', onclick: function () { C('chronicle'); }, text: __rgChronicleWord() }))); return; }
   var bar = o('div', {}), send = o('button', { class: 'btn primary block', onclick: strike });
@@ -128,11 +129,11 @@ async function __rgShadowPage(t) {
   async function strike() {
     if (busy) return; if (!c.send) { C('home'); return; } busy = true;
     var n = c.send, kill = c.u + n >= c.need, s = __rg.saga, i = s.i;   // спершу записуємо, потім показуємо: закритий застосунок нічого не втратить
-    if (kill) await __rgSagaSave({ i: i + 1, l: s.l - n, u: 0, d: X(), bonus: s.bonus + (i >= 10 ? __rgWinSparks : 0) }); else await __rgSagaSave({ l: s.l - n, u: s.u + n });
+    if (big) await __rgSagaSave(kill ? { b: s.b + 1, bu: 0, l: s.l - n, d: X() } : { bu: s.bu + n, l: s.l - n }); else if (kill) await __rgSagaSave({ i: i + 1, l: s.l - n, u: 0, d: X(), bonus: s.bonus + (i >= 10 ? __rgWinSparks : 0) }); else await __rgSagaSave({ l: s.l - n, u: s.u + n });
     c.u += n; c.send = 0; draw(); if (kill) send.remove(); __rgSound(false);
-    scene.strike(n, kill, function () { if (!kill) { busy = false; draw(); return; } __rgSound(true); setTimeout(function () { if (scene.isConnected) __rgVictory(i); }, scene.live() ? 2300 : 300); });
+    scene.strike(n, kill, function () { if (!kill) { busy = false; draw(); return; } __rgSound(true); setTimeout(function () { if (scene.isConnected) big ? __rgBossVictory(c.boss) : __rgVictory(i); }, scene.live() ? 2300 : 300); }, big ? c.u / c.need * .8 : null);
   }
-  draw(); t.append(o('div', { class: 'card rg-center' }, bar, send, o('div', { class: 'rg-prize' }, c.item >= 0 ? __rgItemPic(c.item, 56, 56) : __rgIcon('sparkle'), o('span', { text: __rgPrize(c.item) }))), __rgDeedCard(c, function () { var k = __rgShadeNow(); if (k) { c.send = k.send; draw(); } }));
+  draw(); t.append(o('div', { class: 'card rg-center' }, bar, send, o('div', { class: 'rg-prize' }, big ? o('span', { class: 'rg-prize-land' }, __rgLandPic(c.boss)) : c.item >= 0 ? __rgItemPic(c.item, 56, 56) : __rgIcon('sparkle'), o('span', { text: big ? T7('Нагорода: нова земля — ', 'Награда: новая земля — ', 'Reward: a new land, ', 'Nagroda: nowa kraina — ', 'Recompensa: una tierra nueva, ', 'Récompense : une terre nouvelle, ', 'Belohnung: ein neues Land – ') + __rgLands[c.boss][0]() : __rgPrize(c.item) }))), __rgDeedCard(c, function () { var k = __rgShadeNow(); if (k) { c.send = k.send; draw(); } }));
 }
 function __rgDeedCard(c, changed) {   // одна справа, яку людина сама відкладає
   var box = o('div', { class: 'card rg-deed' }), s = __rg.saga, paid = function () { return __rg.saga.dd === X(); };
