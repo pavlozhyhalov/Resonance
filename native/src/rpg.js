@@ -177,6 +177,7 @@ async function __rgToday(st, td, rec) {
 var __rg3 = { p: null };
 function __rg3d() {   // раз на запуск; якщо телефон не вміє — лишаються малюнки з rpg-art.js
   return __rg3.p || (__rg3.p = new Promise(function (ok, no) {
+    if (!document.createElement('canvas').getContext('webgl2')) return no(new Error('webgl'));   // не завантажуємо те, що не покажемо
     var s = document.createElement('script'); s.src = '3d/hero.js?h=__3D_V__'; s.onerror = no; s.onload = ok; document.head.append(s);
   }).then(function () { return window.RS3D.init('3d/hero.bin?h=__3D_V__'); }).then(function () { return window.RS3D; }));
 }

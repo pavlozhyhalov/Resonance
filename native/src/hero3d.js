@@ -81,6 +81,7 @@ function setup() {
     const a = n.split('.')[0], hd = /^(skin\.head|hair|beard|brow|mouth|gold\.(circlet|crown|balls)|gem\.c(irclet|rown))/.test(n), ey = /^(eye|shine|lash)$/.test(n);
     const m = /^hair/.test(n) || a === 'beard' || a === 'brow' ? M.hair : a === 'cover' ? M.strap : n === 'trim.cloak' ? M.trimC : a === 'sole' ? M.strap : M[a]; put(n, m, ey ? eyes : hd ? head : body);
   });
+  r.domElement.addEventListener('webglcontextlost', () => { if (R && R.r === r) { R.lost = 1; live.forEach(v => { v.dirty = 1; }); } });
   return R = { floor, fg, flames, gg, gh, ember, smoke, r, sc, spin, body, head, eyes, M, P, fire, lamp, sparks, halo, sh, key, rim };
 }
 
@@ -91,7 +92,7 @@ function dress(s) {
   [M.trim, M.trimC].forEach(m => { if (t >= 2) { m.color.set('#E9B24A'); m.metalness = .85; m.roughness = .4; } else { col(m, CLOAK[l.cloak], t ? ['#F0DCA6', .55] : ['#2A1A0E', .45]); m.metalness = 0; m.roughness = .7; } });
   col(M.steel, t === 4 ? '#F4C65E' : '#BCC7D2');
   for (let i = 0; i < 5; i++) on('hair' + i, l.hair === i);
-  on('beard', l.beard); on('trim.hem', t >= 1); on('trim.neck', t >= 1); on('strap.lace', t < 1); on('pouch', t >= 1); on('strap.flap', t >= 1); on('gold.stud', t >= 1); on('steel.pauld', t >= 2); on('gold.pauld', t >= 2);
+  on('beard', l.beard); on('trim.hem', 1); on('trim.neck', t >= 1); on('strap.lace', t < 1); on('pouch', t >= 1); on('strap.flap', t >= 1); on('gold.stud', t >= 1); on('steel.pauld', t >= 2); on('gold.pauld', t >= 2);
   on('gold.medal', t >= 3); on('gem.medal', t >= 3); on('gold.chain', t >= 3); on('gold.circlet', t === 3); on('gem.circlet', t === 3); on('gold.crown', t === 4); on('gold.balls', t === 4); on('gem.crown', t === 4);
   const w = s.path; on('wood.staff', w === 0); on('strap.staff', w === 0); on('wood.knob', w === 0 && t < 2); on('wood.curl', w === 0 && t >= 2); on('gold.lantern', w === 0 && t >= 2); on('glow.lantern', w === 0 && t >= 2);
   on('wood.hammer', w === 1); on('steel.hammer', w === 1); on('gold.hammer', w === 1 && t >= 1); on('cover.book', w === 2); on('page.book', w === 2); on('gold.mark', w === 2);
@@ -109,6 +110,7 @@ function blaze(n, t, x, z) {
 const FRAMES = { full: [.985, 2.10, .985], card: [.88, 1.92, 1.02], face: [1.50, .78, 1.52], chip: [1.60, .96, 1.62] };
 const LIGHT = [['#FFEACF', '#C4D4F8'], ['#FFEBD2', '#C6D6FF'], ['#FFF1E2', '#CAD8FF'], ['#FFDCCB', '#CDC6FF'], ['#FFE4BC', '#D8CCF4']], RIM = [['#CFF0D8', '#7FB8D8'], ['#BFE3FF', '#8FB4FF'], ['#CFE4FF', '#9CBcFF'], ['#C8B6FF', '#8F9CFF'], ['#FFE0A0', '#FFC878']];
 function draw(s, o, w, h, px) {
+  if (setup().lost) { const old = R.r; R = null; setup(); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
   const { r, sc, spin, head, eyes, sh, key, rim, floor } = R, cam = R.cam || (R.cam = new PerspectiveCamera(24, 1, .1, 30)), t = o.t || 0, reg = o.reg || 0, n = o.dark ? 1 : 0, scene = o.frame === 'scene';
   dress(s); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, .42);
   sc.environmentIntensity = [.66, .46][n]; key.intensity = [2.9, 2.1][n]; key.color.set(LIGHT[reg][n]); rim.color.set(RIM[reg][n]); rim.intensity = [2.4, 3][n]; key.position.x = -1.7 + (o.x || 0); key.target.position.x = o.x || 0;
@@ -140,6 +142,7 @@ function tick(now) {
   if (document.hidden || now - last < 30) return; last = now; const top = document.querySelector('.modal-overlay'); live.forEach(v => { if (v.seen && !(top && !top.contains(v.el)) && (!still() || v.dirty || v.drag || Math.abs(v.turn - v.rest) > .01)) { v.dirty = 0; paint(v, now); } });
 }
 window.RS3D = {
+  lose: () => R && R.r.forceContextLoss(),   // для перевірок
   init: src => model ? Promise.resolve() : loadModel(src).then(m => { model = m; setup(); }),
   mount(el, state, o) {
     const cv = document.createElement('canvas'), v = { el, cv, state, o: o || {}, turn: (o && o.rest) || 0, rest: (o && o.rest) || 0, speed: 0, seen: 1, dirty: 1 }; cv.className = 'rg-cv'; cv.setAttribute('aria-hidden', 'true'); el.append(cv);

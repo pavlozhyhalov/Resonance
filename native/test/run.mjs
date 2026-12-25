@@ -52,7 +52,7 @@ const parts = [];
 const part = (f, kind = 'data') => { if (!only || only === kind) parts.push(f().catch(e => ok(false, `${kind}: ${String(e.stack).slice(0, 600)}`))); };
 /* 1. вікно безпеки */
 part(async () => {
-  const p = await open({ lang: 'uk' });
+  const p = await open({ lang: 'uk', flat: true });
   ok(await p.isDisabled('.gate .btn.primary'), 'без позначки почати не можна');
   await p.reload(); await p.waitForSelector('.gate'); ok(true, '');
   await pass(p); await p.reload(); await p.waitForSelector('.topbar'); ok(!await p.$('.gate'), 'вікно безпеки — один раз');
@@ -61,7 +61,7 @@ part(async () => {
 /* 2. усі сторінки × мови, порожньо і з даними */
 const seen = new Set();
 const crawl = async (lang, full) => {
-  const p = await open({ lang, vp: full ? { width: 390, height: 844 } : { width: 320, height: 568 }, dark: full && lang !== 'uk' });
+  const p = await open({ lang, flat: true, vp: full ? { width: 390, height: 844 } : { width: 320, height: 568 }, dark: full && lang !== 'uk' });
   ok(await p.evaluate(() => localStorage.getItem('rsrc_lang')) === lang, `мова пристрою ${lang}`);
   const gateText = await p.innerText('body');
   await pass(p);
@@ -91,8 +91,8 @@ const jobs = LANGS.flatMap(l => [[l, false], [l, true]]);
 for (let i = 0; i < 4; i++) part(async () => { for (let j; (j = jobs.shift());) await crawl(...j); }, 'crawl');
 /* 3. дії й збереження після перезапуску */
 part(async () => {
-  const p = await open({ lang: 'en', mock: true }); await pass(p);
-  await go(p, 'exrun?type=run'); await p.click('.ex-min-chip >> nth=2'); await p.click('.ex-log-card .btn.primary'); await p.waitForTimeout(150);
+  const p = await open({ lang: 'en', mock: true, flat: true }); await pass(p);
+  await go(p, 'exrun?type=run'); await p.click('.ex-min-chip >> nth=2'); await p.click('.ex-log-card .btn.primary'); await p.click('.rg-reward .btn.primary');
   await go(p, 'water'); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: 500 })); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: -700 }));
   await p.evaluate(async () => { const c = RSL.client; await c.from('habits').insert({ name: 'H', kind: 'bad' }).select('id').single(); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: true }, { onConflict: 'user_id,habit_id,day' }); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: false }, { onConflict: 'user_id,habit_id,day' }); });
   await go(p, 'exrun?type=plank'); await p.click('.btn.primary.big'); await p.waitForTimeout(3700); await p.click('.cold-running .btn.primary'); await p.waitForTimeout(300);
@@ -104,13 +104,13 @@ part(async () => {
   ok(new Set(st.s.map(x => x.id)).size === 2, 'унікальні id'); ok(st.w.ml === 0, 'вода не менша за нуль'); ok(st.h.length === 1 && st.h[0].used === false, 'день звички — один рядок');
   ok(st.goal === '2500', 'налаштування відновлено після очищення localStorage'); ok(st.one.error && st.one.data === null, 'single() без рядка — помилка'); ok(st.files.length === 2, 'два файли копій: ' + st.files);
   // нагадування
-  await go(p, 'settings'); await p.click('.toggle-row .switch, .switch'); await p.waitForTimeout(200);
+  await go(p, 'settings'); await p.click('.card:not(.rg-game) .switch'); await p.waitForTimeout(200);
   const yes = await p.$('.modal-overlay .btn.primary'); if (yes) await yes.click(); await p.waitForTimeout(900);
   const ln = await p.evaluate(() => ({ perm: __ln.perm, n: __ln.list.length, body: __ln.list[0] && __ln.list[0].body, ids: new Set(__ln.list.map(x => x.id)).size }));
   ok(ln.perm === 'granted' && ln.n === 13 && ln.ids === 13, 'сьогодні вже займався — 13 нагадувань: ' + JSON.stringify(ln)); ok(/No practice yet/.test(ln.body), 'текст нагадування мовою застосунку');
   const dates = await p.evaluate(async () => { const at = new Date(2026, 5, 10, 9, 0), l = RSL.reminders.dates(at).map(d => d.getTime()); return { n: l.length, first: new Date(l[0]).getHours(), gap: l.every((x, i) => !i || x > l[i - 1]), late: RSL.reminders.dates(new Date(2026, 5, 10, 23, 0)).length }; });
   ok(dates.n === 14 && dates.first === 20 && dates.gap && dates.late === 13, 'дати нагадувань: ' + JSON.stringify(dates));
-  await p.click('.switch'); await p.waitForTimeout(900); ok(await p.evaluate(() => __ln.list.length) === 0, 'вимкнення скасовує всі');
+  await p.click('.card:not(.rg-game) .switch'); await p.waitForTimeout(900); ok(await p.evaluate(() => __ln.list.length) === 0, 'вимкнення скасовує всі');
   // копія → стерти → відновити
   await p.click('.priv-actions .btn.primary'); await p.waitForTimeout(300);
   const file = await p.evaluate(() => __shared[0].body); ok(JSON.parse(file).data.sessions.length === 2, 'копія містить заняття');
@@ -134,7 +134,7 @@ part(async () => {
 });
 /* 4. експорт із вебверсії */
 part(async () => {
-  const p = await open({ lang: 'uk', mock: true }); await pass(p);
+  const p = await open({ lang: 'uk', mock: true, flat: true }); await pass(p);
   const web = { app: 'Resonance', account: { id: 'u', email: 'a@b.c' }, data: { profiles: [{ user_id: 'u', name: 'X' }], settings: [{ user_id: 'u', data: { persona: { name: 'X', avatar: 'javascript:alert(1)' }, assistant: { name: 'Q' }, nav: ['cold'] } }],
     sessions: [{ id: 5, user_id: 'u', type: 'wimhof', duration_seconds: 600, started_at: '2026-10-01T07:00:00+00:00', details: { rounds: 3, retentions: [60, 90], max: 90 } }, { id: 6, user_id: 'u', type: 'cold', duration_seconds: 120, started_at: '2026-10-02T07:00:00+00:00', details: { mode: 'shower' } }, { id: 7, user_id: 'u', type: 'lang', duration_seconds: 600, started_at: '2026-10-02T08:00:00+00:00', details: { item_id: 'z', name: 'English' } }, { id: 8, type: 'frequency', started_at: 'хибна', details: null }], assistant_threads: [{ id: 1, messages: ['secret'] }], habits: [{ id: 3, name: 'H', kind: 'bad', active: true, sort_order: 1 }] } };
   await fill(p, web);
@@ -172,15 +172,16 @@ part(async () => {   // анімація наживо, перехід день/�
   const px = () => p.evaluate(() => { const c = document.querySelector('.rg-scene .rg-cv'); return c.toDataURL().length + ':' + c.toDataURL().slice(5000, 9000); }); const a = await px(); await p.waitForTimeout(700); ok(await px() !== a, 'герой рухається');
   const bg = await p.getAttribute('.rg-scene .rg-bg', 'src'); await p.click('.topbar .theme-btn, .topbar [aria-label*="тем" i]').catch(() => p.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'))); await p.waitForTimeout(200); const bg2 = await p.getAttribute('.rg-scene .rg-bg', 'src'); ok(bg !== bg2 && /n\.webp/.test(bg2), 'ніч міняє фон: ' + bg2);
   for (let i = 0; i < 6; i++) { await go(p, i % 2 ? 'home' : 'rozvytok'); await p.waitForTimeout(150); } ok(await p.$$eval('canvas.rg-cv', l => l.length) === 1, 'старі сцени прибрано');
+  await p.evaluate(() => RS3D.lose()); await p.waitForTimeout(500); const z1 = await px(); await p.waitForTimeout(900); const z2 = await px(); ok(z1 !== z2 && parseInt(z2) > 30000, 'після втрати графічного контексту герой повертається: ' + parseInt(z2));
   await go(p, 'rozvytok'); await p.waitForSelector('.rg-stage.ready'); const b = await p.$('.rg-stage .rg-cv'), r = await b.boundingBox(); await p.mouse.move(r.x + 80, r.y + 100); await p.mouse.down(); await p.mouse.move(r.x + 200, r.y + 100, { steps: 4 }); await p.mouse.up(); ok(!p.errs.length, 'наживо, помилки: ' + p.errs); await p.context().close();
 }, 'game');
 part(async () => {   // телефон без WebGL: лишаються малюнки
-  const p = await open({ lang: 'de', flat: true }); await pass(p); await p.waitForSelector('.rg-scene .rg-flat svg'); await go(p, 'rozvytok'); await p.waitForSelector('.rg-stage .rg-flat svg'); ok(await p.$('.locked svg'), 'без 3D — силует малюнком'); await go(p, 'map'); ok(await p.$('.pin svg'), 'без 3D — фішка малюнком'); await p.context().close();
+  const p = await open({ lang: 'de', flat: true }); await pass(p); await p.waitForSelector('.rg-scene .rg-flat svg'); await go(p, 'rozvytok'); await p.waitForSelector('.rg-stage .rg-flat svg'); ok(await p.$('.locked svg'), 'без 3D — силует малюнком'); await go(p, 'map'); ok(await p.$('.pin svg'), 'без 3D — фішка малюнком'); ok(!p.errs.length, 'без 3D, помилки: ' + p.errs); ok(!await p.evaluate(() => performance.getEntriesByType('resource').some(r => /hero\.(js|bin)/.test(r.name))), 'без 3D — зайвого не вантажить'); await p.context().close();
 }, 'game');
 part(async () => { const p = await open({ lang: 'pl' }); await pass(p, true); ok(!await p.$('.rg-home') && !await p.$('.rg-story'), 'від гри можна відмовитись одразу'); await p.reload(); await p.waitForSelector('.topbar'); ok(!await p.$('.rg-create'), 'і не питає знову'); ok(!p.errs.length, 'спокійний, помилки: ' + p.errs); await p.context().close(); }, 'game');
 /* файл записів для симулятора в CI */
 if (process.argv.includes('--fixture')) part(async () => {
-  const p = await open({ lang: 'en', mock: true }); await pass(p); await fill(p, seed()); await p.evaluate(() => RSL.flush());
+  const p = await open({ lang: 'en', mock: true, flat: true }); await pass(p); await fill(p, seed()); await p.evaluate(() => RSL.flush());
   fs.writeFileSync(path.join(here, 'fixture.json'), await p.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('__fs'))).sort((a, b) => JSON.parse(b).seq - JSON.parse(a).seq)[0])); await p.context().close();
 });
 /* 6. знімки для перегляду */

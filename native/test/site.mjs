@@ -9,12 +9,13 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split(
 await new Promise(r => srv.once('listening', r)); const base = `http://localhost:${srv.address().port}/`;
 let bad = 0, good = 0; const ok = (c, m) => { if (c) good++; else { bad++; console.log('✗ ' + m); } };
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), KEY = 'sb-xnfkuflpsbroxzpltvqq-auth-token', U = '00000000-0000-4000-8000-000000000001';
-async function open({ lang = 'en', sw = 'block', token, api, dark } = {}) {
+async function open({ lang = 'en', sw = 'block', token, api, dark, flat = true } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: lang, serviceWorkers: sw, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' }); const p = await ctx.newPage(); p.ext = []; p.errs = [];
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => m.type() === 'error' && p.errs.push(m.text()));
   p.on('request', r => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) p.ext.push(r.method() + ' ' + r.url()); });
   await ctx.route('https://*.supabase.co/**', r => api ? api(r) : r.abort());
   if (token) await p.addInitScript(([k, t]) => { if (!localStorage.getItem('__t')) { localStorage.setItem('__t', '1'); localStorage.setItem(k, JSON.stringify(t)); } }, [KEY, token]);
+  if (flat) await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
   await p.goto(base); await p.waitForSelector('.gate'); return p;
 }
 const pass = async p => { await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create'); await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.waitForSelector('.rg-home'); const s = await p.$('.rg-story .btn.primary'); if (s) { await s.click(); await p.waitForSelector('.modal-overlay', { state: 'detached' }); } };
@@ -33,7 +34,7 @@ const server = ({ fail, log = [] } = {}) => async r => {
 const token = { access_token: 'old', refresh_token: 'r1', expires_at: 1, user: { id: U } };
 const jobs = [
   async () => {   // новий відвідувач + офлайн
-    const p = await open({ sw: 'allow' }); await pass(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(700); ok(!await p.$('.modal-overlay'), 'новому не пропонує перенесення');
+    const p = await open({ sw: 'allow', flat: false }); await pass(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(700); ok(!await p.$('.modal-overlay'), 'новому не пропонує перенесення');
     await p.evaluate(async () => { await RSL.client.from('books').insert({ title: 'Walden' }); await RSL.flush(); }); await p.reload(); await p.waitForSelector('.rg-scene.ready', { timeout: 25000 }); await p.waitForTimeout(600);
     await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.topbar', { timeout: 8000 }); ok(!await p.$('.gate') && await p.evaluate(async () => (await RSL.client.from('books').select('*')).data.length) === 1, 'офлайн: сайт відкривається, записи на місці'); await p.waitForSelector('.rg-scene.ready', { timeout: 25000 }).then(() => ok(true), () => ok(false, 'офлайн: герой на місці'));
     ok(!p.ext.length, 'зовнішні запити: ' + p.ext); await p.context().close();
