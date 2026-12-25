@@ -1,0 +1,27 @@
+# Після публікації: чи живий сайт віддає саме цю версію і чи працює він на рушії Safari.
+name: Live site
+on:
+  push: { branches: [main] }
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env: { LIVE: 'https://youresonance.com/' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Файли на сайті = файли в репозиторії
+        run: |
+          same() { curl -fsSL --max-time 20 "$LIVE$1" 2>/dev/null | cmp -s - "$2"; }
+          for i in $(seq 24); do same app.js app.js && break; sleep 10; done   # публікація триває до хвилини
+          bad=0
+          for f in app.js local.js site.js native.css css/styles.css sw.js i18n/en.json 3d/hero.js 3d/hero.bin $(ls 3d/*.webp) manifest.webmanifest; do same "$f" "$f" && echo "✓ $f" || { echo "✗ $f"; bad=1; }; done
+          for u in "" ios/privacy.html ios/support.html native/src/rpg.js CLAUDE.md; do echo "/$u → $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$LIVE$u")"; done
+          echo "www → $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://www.youresonance.com/)"
+          exit $bad
+      - run: npm i --no-save --no-audit --no-fund playwright && npx playwright install --with-deps webkit && node test/webkit.mjs
+        working-directory: native

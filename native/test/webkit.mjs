@@ -1,4 +1,4 @@
-// Сайт на рушії Safari (WebKit): тривимірний герой, перемикач вигляду, збереження після перезапуску. Знімки — у test/webkit/
+// Сайт на рушії Safari (WebKit; LIVE=адреса — живий сайт): тривимірний герой, перемикач вигляду, збереження після перезапуску. Знімки — у test/webkit/
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 import { seed } from './data.mjs';
 const { webkit, devices } = createRequire(import.meta.url)('playwright');
@@ -14,7 +14,7 @@ const b = await webkit.launch(), c = await b.newContext({ ...devices['iPhone 14'
 p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(60000);
 const shot = async n => { await p.screenshot({ path: path.join(out, n + '.png') }); console.log('@@' + n + ' ' + (await p.screenshot({ type: 'jpeg', quality: 45, scale: 'css' })).toString('base64')); }, go = async r => { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(1500); };
 try {
-  await p.goto(`http://localhost:${srv.address().port}/`); await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create');
+  await p.goto(process.env.LIVE || `http://localhost:${srv.address().port}/`); await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create');
   const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')); console.log('WebGL2:', gl);
   if (gl) await p.waitForSelector('.rg-stage.ready'); await shot('1-create');
   await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.click('.rg-story .btn.primary');
