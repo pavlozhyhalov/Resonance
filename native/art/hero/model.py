@@ -1,6 +1,6 @@
 """Модель героя: усі форми описані тут, без чужих моделей. python3 model.py → ../../src/hero.bin
    Праворуч (+x) рука з річчю, обличчям до -y, висота ≈1,8."""
-import sys, json, struct, os, numpy as np
+import sys, json, struct, os, re, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from sdf import *
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -329,7 +329,7 @@ def build(n):
     except Exception as e: raise RuntimeError(n) from e
     return n, v, fc, t
 
-def finish(parts):
+def finish(parts, group=None):   # group — окреме затінення для кожної групи частин
     import bpy
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
@@ -349,10 +349,10 @@ def finish(parts):
         P, F, o = [], [], 0
         for n in ns: P += out[n][0].tolist(); F += (out[n][2] + o).tolist(); o += len(out[n][0])
         return BVHTree.FromPolygons(P, F)
-    T = tree(base); r = np.random.RandomState(1); dirs = r.normal(size=(40, 3)); dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+    trees = {}; T = None if group else tree(base); r = np.random.RandomState(1); dirs = r.normal(size=(40, 3)); dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
     for n in out:
-        P, N, F = out[n]; own = T if n in base else tree([m for m in out if m[:4] == 'fire']) if n[:4] == 'fire' else tree(base + [n]); ao = np.ones(len(P))
-        if n not in ('eye', 'shine', 'mouth', 'glow.lantern'):
+        P, N, F = out[n]; own = trees.setdefault(group(n), None) or trees.__setitem__(group(n), tree([m for m in out if group(m) == group(n) and not re.search('eye|shine|cryst|wing', m)] or [n])) or trees[group(n)] if group else T if n in base else tree([m for m in out if m[:4] == 'fire']) if n[:4] == 'fire' else tree(base + [n]); ao = np.ones(len(P))
+        if n not in ('eye', 'shine', 'mouth', 'glow.lantern') and not (group and re.search('eye|shine|cryst|wing', n)):
             for i in range(len(P)):
                 nn = Vector(N[i]); o = Vector(P[i]) + nn * .006; hit = tot = 0
                 for d in dirs:
@@ -367,15 +367,18 @@ def finish(parts):
 def main():
     names = [n for n in list(S) + list(D) if not sys.argv[1:] or any(n.startswith(a) for a in sys.argv[1:])]
     with ProcessPoolExecutor(4) as x: parts = list(x.map(build, sorted(names, key=lambda n: not n.startswith('hair'))))
-    out = finish(parts); head_ = [];  blob = b''; lo, hi = V(-.6, -.6, -.1), V(.6, .6, 2.1); tot = 0
+    save(names, finish(parts), os.path.join(HERE, '../../src/hero.bin'), {}, V(-.6, -.6, -.1), V(.6, .6, 2.1))
+def save(names, out, p, paint, lo, hi):
+    head_ = [];  blob = b''; tot = 0
     for n in names:
         P, N, F, ao = out[n]; tint = np.ones((len(P), 3))
         if n == 'skin.head':
             for s in (-1, 1): d = np.linalg.norm((P - V(s * .155, -.205, 1.392)) / V(1, 1, .72), axis=1); k = np.exp(-(d / .058) ** 2)[:, None] * .55; tint = tint * (1 - k) + tint * k * V(1., .52, .46)
             k = np.exp(-(np.linalg.norm(P - V(0, -.30, 1.415), axis=1) / .035) ** 2)[:, None] * .25; tint = tint * (1 - k) + k * V(1, .6, .52)
-        rich = n == 'skin.head'; C = np.clip((tint * ao[:, None] if rich else ao[:, None]) * 255, 0, 255).astype('u1'); q = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); blob += b'\0' * (len(blob) % 2); at = len(blob)
+        if n in paint: tint = paint[n](P)
+        rich = n == 'skin.head' or n in paint; C = np.clip((tint * ao[:, None] if rich else ao[:, None]) * 255, 0, 255).astype('u1'); q = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); blob += b'\0' * (len(blob) % 2); at = len(blob)
         blob += q.tobytes() + F.astype('<u2').tobytes() + C.tobytes()
         assert len(P) < 65536; head_.append([n, at, len(P), len(F), 3 if rich else 1]); tot += len(F)
-    j = json.dumps({'lo': lo.tolist(), 'hi': hi.tolist(), 'parts': head_}).encode(); j += b' ' * (-len(j) % 4); p = os.path.join(HERE, '../../src/hero.bin')
+    j = json.dumps({'lo': lo.tolist(), 'hi': hi.tolist(), 'parts': head_}).encode(); j += b' ' * (-len(j) % 4)
     open(p, 'wb').write(struct.pack('<I', len(j)) + j + blob); print('трикутників', tot, 'файл', os.path.getsize(p) // 1024, 'КБ')
 if __name__ == '__main__': main()

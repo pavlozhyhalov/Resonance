@@ -1,5 +1,5 @@
-"""П'ять місцевостей гри, день і ніч. Усе будується кодом у Blender (pip install bpy), чужих моделей немає.
-   python3 render.py [номер|all] [day|night|both] [ширина] [проб] → src/places/<номер><d|n>.webp
+"""Місцевості гри (0–4) і табір (5: галявина, 5.0–5.5 — споруди прозорими шарами), день і ніч. Усе будується кодом у Blender (pip install bpy), чужих моделей немає.
+   python3 render.py [номер|all|camp] [day|night|both] [ширина] [проб] → src/places/<номер><d|n>.webp
    Камера збігається з камерою героя в src/hero3d.js: 5 м від нього, висота 1,3, кут 30°, кадр 4:3."""
 import bpy, sys, os, math, random, numpy as np
 from mathutils import Vector, noise
@@ -12,11 +12,12 @@ PAL = {   # небо вгорі, при обрії, імла, сонце/міс�
  (1, 'd'): ('#4A9ADB', '#F8E8CC', '#CFE4EA', '#FFE0AC', 4.2, .75), (1, 'n'): ('#0B1740', '#37588A', '#2A4875', '#B4CBFF', 1.6, .55),
  (2, 'd'): ('#3F86CE', '#EAF1F6', '#C2D8EA', '#FFE6BE', 4.4, .75), (2, 'n'): ('#0A1536', '#3B4F85', '#2C3E6C', '#B7C9FF', 1.8, .55),
  (3, 'd'): ('#5A6FC8', '#FFD0B0', '#E8C4C8', '#FFD29A', 4.0, .75), (3, 'n'): ('#0A0B2C', '#4A3A86', '#352C68', '#BFC0FF', 1.7, .6),
+ (5, 'd'): ('#4E9FD6', '#F4F0D2', '#CFE2C4', '#FFDDA0', 4.4, .8), (5, 'n'): ('#0B1838', '#2E4F6A', '#1F4058', '#A9C6FF', 1.5, .55),
  (4, 'd'): ('#6BA5DA', '#FFE7B0', '#F6DFB4', '#FFDC98', 4.4, .8), (4, 'n'): ('#0E1236', '#5A4A6E', '#433A5C', '#C4C6FF', 1.6, .6),
 }
 
-FOG = [(7., 62., .93), (14., 150., .62), (14., 190., .42), (10., 90., .75), (12., 130., .50)]   # імла: звідки, доки, скільки
-EXP = {'d': [.55, .35, .15, .15, .05], 'n': [1.0, 1.0, 1.0, .8, .6]}
+FOG = [(7., 62., .93), (14., 150., .62), (14., 190., .42), (10., 90., .75), (12., 130., .50), (8., 70., .88)]   # імла: звідки, доки, скільки
+EXP = {'d': [.55, .35, .15, .15, .05, .5], 'n': [1.0, 1.0, 1.0, .8, .6, 1.0]}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(7); np.random.seed(7); noise.seed_set(7)
@@ -58,9 +59,10 @@ def obj(name, v, f, mat, smooth=True, loc=(0, 0, 0)):
     o = bpy.data.objects.new(name, me); o.location = loc; bpy.context.collection.objects.link(o); return o
 def inst(me, loc, s=1., rz=0., tilt=(0, 0)):
     o = bpy.data.objects.new('i', me); o.location = loc; o.scale = (s,) * 3 if not isinstance(s, tuple) else s; o.rotation_euler = (tilt[0], tilt[1], rz); bpy.context.collection.objects.link(o); return o
-_ico = None
+_ico = {}
 def ico(sub=2):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=1); o = bpy.context.object; v = np.array([x.co[:] for x in o.data.vertices]); f = [tuple(p.vertices) for p in o.data.polygons]; bpy.data.objects.remove(o); return v, f
+    if sub in _ico: v, f = _ico[sub]; return v.copy(), list(f)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=1); o = bpy.context.object; v = np.array([x.co[:] for x in o.data.vertices]); f = [tuple(p.vertices) for p in o.data.polygons]; bpy.data.objects.remove(o); _ico[sub] = v, f; return v.copy(), list(f)
 class Join:
     def __init__(s): s.v, s.f = [], []
     def add(s, v, f): o = len(s.v); s.v += [tuple(x) for x in v]; s.f += [tuple(i + o for i in q) for q in f]
@@ -271,15 +273,120 @@ def place4():
     glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.3, 2.8)) for y in [random.uniform(1, 9) for _ in range(44)]], '#FFE6A0', 12 if K[1] == 'n' else 6, .011)
     clouds([(-9, 80, 24, 3), (12, 90, 22, 3)], ('#FFF6E4', '#EBCFAE') if K[1] == 'd' else ('#9A8FC0', '#4E4674'), 1. if K[1] == 'd' else .5)
 
-def run(i, t, w, smp):
-    global K; K = (i, t); reset(); s = bpy.context.scene; sky(); [place0, place1, place2, place3, place4][i]()
+# ---------- табір ----------
+def chf(x, y): return .04 * noise.noise(Vector((x * .5, y * .5, 11))) * ss(1.6, 3, abs(x) + max(y, 0)) + .05 * ss(3, 9, abs(x)) * abs(x) * .6 + .02 * max(0, y - 5)
+def camp_ground(g, p):   # втоптана галявина
+    def f(n, pos):
+        s = n('SeparateXYZ', None, Vector=pos); m = lambda op, a, b=0.: n('Math', {'operation': op}, _0=a, _1=b).outputs[0]
+        q = m('SQRT', m('ADD', m('POWER', m('MULTIPLY', m('SUBTRACT', s.outputs[0], .25), .62), 2.), m('POWER', m('MULTIPLY', m('SUBTRACT', s.outputs[1], .35), .66), 2.))); w = n('TexNoise', None, Vector=pos, Scale=2.6, Detail=5.).outputs[0]; d = m('ADD', q, m('MULTIPLY', m('SUBTRACT', w, .5), .8)); k = n('MapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=d, From_Min=1.12, From_Max=.78).outputs[0]
+        return n('MixRGB', None, Fac=k, Color1=ramp(n, n('TexNoise', None, Vector=pos, Scale=1.3, Detail=6.).outputs[0], g), Color2=ramp(n, n('TexNoise', None, Vector=pos, Scale=8., Detail=6.).outputs[0], p)).outputs[0]
+    return f
+def place5():
+    hf = chf; land(hf, material('g', camp_ground(GR, [(.3, '#8F6E48'), (.7, '#CDAE7E')]), .95, 1, .5, 16)); m = [material('pine', tinted(PINE), .85, 1, .35, 9), material('bark', BARK, .95, 1, .6)]
+    pines(hf, m, [(-3.3, 2.6, 1.1), (3.75, 3.0, 1.15), (-4.3, 5.2, 1.3), (5.2, 6.0, 1.3), (-2.9, 7.4, 1.05), (-1.4, 9.4, 1.0), (4.3, 9.5, 1.1)] + [q for q in ring_places(110, 10, 44, lambda y: .4, 1.0, 1.7)])
+    ridge(80, 19, 70, 6, material('mt', noisy([(.3, '#5F7F92'), (.7, '#8FAAB4')], .3), .95, .9), 0)
+    in_ = lambda x, y: ((x - .25) * .62) ** 2 + ((y - .35) * .66) ** 2 < random.uniform(.75, 1.15)
+    grass(hf, [material('gr%d' % i, tinted([(0, '#4E8A3A'), (.5, '#6FA646'), (1, '#9AC25C')]), .8) for i in range(2)], 5600, in_, 15, -1.); flowers(hf, 60, ['#FFF3D6', '#F4C24B', '#E89AB8'], in_)
+    scatter_rocks(hf, material('r', STONE, .9, 1, .5, 7), [(-2.35, .9, .16), (2.75, .6, .22), (2.45, .35, .10), (-1.9, -1.9, .08)])
+    if K[1] == 'n': glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.2, 1.9)) for y in [random.uniform(1.2, 9) for _ in range(46)]], '#FFE27A', 16, .012)
+    else: clouds([(-6.5, 60, 16, 2.6), (5.2, 70, 22, 2.4)], ('#FFFFFF', '#E4ECEC'), 1.)
+def beam(a, b, r, mat, n=10): return obj('b', *tubez([a, tuple((x + y) / 2 for x, y in zip(a, b)), b], [r, r * .96, r * .92], n), mat)
+def cube(c, h, mat, rz=0., bv=.012, rx=0.):
+    o = obj('c', [(i * h[0], j * h[1], k * h[2]) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mat, False, c); o.rotation_euler = (rx, 0, rz); b = o.modifiers.new('b', 'BEVEL'); b.width = bv; b.segments = 2; return o
+def ball(c, r, mat, sub=3): v, f = ico(sub); r = (r,) * 3 if not isinstance(r, tuple) else r; return obj('s', [tuple(a * b for a, b in zip(p, r)) for p in v], f, mat, True, c)
+def cloth(name, cols, sc=7): return material(name, noisy([(.35, cols[0]), (.65, cols[1])], sc, 4.), .9, 1, .25, 60)
+def prop(j):
+    night = K[1] == 'n'; wd = material('wd', noisy([(.3, '#6B4428'), (.7, '#A87A4C')], 5., 5., (2, 2, .4)), .85, 1, .5); wd2 = material('wd2', noisy([(.3, '#7E5634'), (.7, '#C0935E')], 6., 5., (.4, 3, 3)), .8, 1, .4); gold = material('gd', '#E8B54A', .3, .5, 0, 1, None, 1.); rope = material('rp', '#C9AC78', .95); warm = '#FFC468'; W = 1. if night else .35
+    def lan(x, y, z, s=1., col=None):   # ліхтарик
+        o = ball((x, y, z), (.075 * s, .075 * s, .088 * s), material('lt' + (col or ''), col or '#F6D9A0', .6, 1, 0, 1, (col or warm, 2.6 if night else 1.1)));
+        for dz, r in ((.082, .034), (-.082, .030)): obj('cap', *tubez([(x, y, z + dz * s - .008), (x, y, z + dz * s + .008)], [r * s, r * s], 14), wd)
+        if night: lamp((x, y - .12, z - .05), warm, 3.2 * s, .08)
+    if j == 0:   # намет
+        cx, cy, H, L = -1.36, 2.35, 1.34, .95; rz = .38; ca, sa = math.cos(rz), math.sin(rz); T = lambda x, y, z: (cx + ca * x - sa * y, cy + sa * x + ca * y, z); c1 = cloth('tn', ('#D9C29A', '#F1E2C0')); c2 = cloth('tr', ('#A8452F', '#C75B3C')); ins = material('ti', '#6E5236', .95, 1, 0, 1, ('#FFB45A', 1.5 * W)); nx, ny = 28, 26
+        for s in (-1, 1):
+            v = []
+            for b in range(ny + 1):
+                for a in range(nx + 1): u, w = a / nx, b / ny; sag = .10 * math.sin(math.pi * u) * math.sin(math.pi * w) ; fold = .012 * math.sin(w * 34) * u; v.append(T(s * (.02 + 1.02 * u ** .92 - sag + fold), -L + 2 * L * w, H * (1 - u) + .02 - .06 * math.sin(math.pi * w) * (1 - u) + .03 * u))
+            me = [(b * (nx + 1) + a, b * (nx + 1) + a + 1, (b + 1) * (nx + 1) + a + 1, (b + 1) * (nx + 1) + a) for b in range(ny) for a in range(nx)]
+            for col, sel in ((c1, lambda q: (q // nx) % 6 >= 2), (c2, lambda q: (q // nx) % 6 < 2)): o = obj('side', v, [f for q, f in enumerate(me) if sel(q)], col); m_ = o.modifiers.new('s', 'SOLIDIFY'); m_.thickness = .014
+            v = [];   # відгорнуте полотнище входу
+            for b in range(15):
+                for a in range(11): u, w = a / 10, b / 14; x = s * (1.0 * (1 - w) * (1 - .62 * u * (1 - w) ** .5) ); v.append(T(x + .02 * math.sin(u * 14), -L - .03 - .07 * math.sin(u * 3.1) * (1 - w), H * w))
+            o = obj('flap', v, [(b * 11 + a, b * 11 + a + 1, (b + 1) * 11 + a + 1, (b + 1) * 11 + a) for b in range(14) for a in range(10)], c1); o.modifiers.new('s', 'SOLIDIFY').thickness = .012
+        obj('back', [T(-1, L - .02, 0), T(1, L - .02, 0), T(0, L - .02, H)], [(0, 1, 2)], ins, False); obj('fl', [T(-.95, -L, .012), T(.95, -L, .012), T(.95, L, .012), T(-.95, L, .012)], [(0, 1, 2, 3)], cloth('rug', ('#7C3B34', '#A4574A'), 12), False)
+        for y in (-L - .02, L): beam(T(0, y, 0), T(0, y, H + .16), .028, wd)
+        for y in (-L, L):
+            for s in (-1, 1): beam(T(0, y, H), T(s * 1.35, y * 1.25, .0), .006, rope, 6); beam(T(s * 1.35, y * 1.25, -.03), T(s * 1.40, y * 1.28, .10), .016, wd)
+        fl = []; 
+        for a in range(9):
+            for b in (0, 1): fl.append(T(.02 + .045 * a, -L - .02 + .03 * math.sin(a * .9), H + .14 - .008 * a + (.0 if b else -.17 + .009 * a)))
+        obj('flag', fl, [(2 * a, 2 * a + 2, 2 * a + 3, 2 * a + 1) for a in range(8)], c2).modifiers.new('s', 'SOLIDIFY').thickness = .008
+        ball(T(.32, .1, .13), (.30, .20, .10), cloth('pl', ('#3F6E8C', '#5F93B0'), 9)); lamp(T(0, -.1, .75), warm, 26 * W, .15); lan(*T(0, -L - .10, H - .30), .9)
+    if j == 1:   # лава й столик-пеньок
+        def log(a, b, r): beam(a, b, r, wd, 22); [obj('cut', *tubez([tuple(np.array(e) + np.array(d) * k) for k in (0., .006)], [r * .9, r * .9], 22), material('ct', noisy([(.4, '#D9B27C'), (.6, '#EBCB98')], 14), .8)) for e, d in ((a, np.array(a) - np.array(b)), (b, np.array(b) - np.array(a)))]
+        log((.70, .80, .27), (1.73, .36, .27), .135); [cube((x, y, .085), (.10, .16, .085), wd, -.40) for x, y in ((.90, .72), (1.53, .45))]; v = []
+        for a in range(17):   # плед
+            for b in range(15): t = (b / 14 - .5) * 3.5; x0, y0 = 1.02 + .36 * a / 16, .665 - .155 * a / 16; r = .148; dy, dz = (math.sin(t) * r, math.cos(t) * r) if abs(t) < 1.57 else (math.copysign(r + .01 * math.sin(a), t), -(abs(t) - 1.57) * .16); v.append((x0 + .39 * dy, y0 + .92 * dy, .27 + dz + .003 * math.sin(a * 2)))
+        for col, k in (('#B5483A', 0), ('#F0DDB4', 1)): o = obj('pled', v, [(b * 1 + a * 15, b + 1 + a * 15, b + 1 + (a + 1) * 15, b + (a + 1) * 15) for a in range(16) for b in range(14) if ((a // 3) % 2) == k], cloth('p' + col, (col, col), 9)); o.modifiers.new('s', 'SOLIDIFY').thickness = .012
+        obj('stump', *tubez([(1.56, -.12, -.05), (1.56, -.12, .05), (1.56, -.12, .30)], [.21, .175, .165], 26), wd); obj('st', *tubez([(1.56, -.12, .30), (1.56, -.12, .308)], [.155, .155], 26), material('ct2', noisy([(.4, '#D9B27C'), (.6, '#EBCB98')], 14), .8))
+        cer = material('mug', '#3E7F86', .35, 1); obj('mug', *tubez([(1.50, -.17, .31), (1.50, -.17, .40)], [.038, .042], 24), cer); obj('tea', *tubez([(1.50, -.17, .400), (1.50, -.17, .402)], [.036, .036], 24), material('tea', '#7A3F18', .2)); obj('hd', *tubez([(1.50 - .04 - .032 * math.sin(a), -.17, .355 + .028 * math.cos(a)) for a in np.linspace(.2, 2.94, 9)], [.007] * 9, 8), cer)
+        cube((1.63, -.08, .325), (.075, .055, .014), material('bk', '#7C3B6A', .7), .5, .004); cube((1.63, -.08, .325), (.071, .058, .010), material('pg', '#F6EBD0', .9), .5, .002)
+    if j == 2:   # гірлянда ліхтариків
+        A, B = (-2.55, 2.2, 0), (2.75, 2.35, 0); beam((A[0], A[1], -.1), (A[0] + .05, A[1], 2.42), .045, wd); beam((B[0], B[1], -.1), (B[0] - .05, B[1], 2.42), .045, wd); P = [(A[0] + .05 + (B[0] - A[0] - .1) * t, 2.2 + .15 * t, 2.36 - .52 * 4 * t * (1 - t) + .05 * math.sin(t * 9)) for t in np.linspace(0, 1, 40)]; obj('rope', *tubez(P, [.009] * 40, 6), rope)
+        for i, k in enumerate((3, 8, 13, 18, 23, 28, 33, 37)): p = P[k]; beam(p, (p[0], p[1], p[2] - .10), .004, rope, 5); lan(p[0], p[1], p[2] - .20, 1.12, ['#FFD28A', '#FF9E6E', '#FFE3A0', '#9ED8C0'][i % 4])
+    if j == 3:   # грядка
+        cx, cy = -1.08, -.30; so = material('soil', noisy([(.3, '#3B2618'), (.7, '#6A4830')], 20), .98, 1, .9, 30)
+        for sx, sy, hx, hy in ((0, -.36, .56, .026), (0, .36, .56, .026), (-.56, 0, .026, .36), (.56, 0, .026, .36)): cube((cx + sx, cy + sy, .075), (hx, hy, .095), wd2, 0, .01)
+        J = Join(); v, f = rock(5, 4, .06); J.add([(p[0] * .54, p[1] * .34, .06 + max(-.05, p[2] * .06)) for p in v], f); o = obj('soil', J.v, J.f, so); o.location = (cx, cy, .03); lf = material('lf', tinted([(0, '#3F7F35'), (1, '#79B04A')]), .7); pk = material('pk', noisy([(.3, '#DE6A1E'), (.7, '#F79A3A')], 3), .45); T_ = [tuft(90 + i, lf, .26, 11, .020) for i in range(3)]; rnd = random.Random(8)
+        def pump(x, y, r):
+            v, f = ico(4); q = [];
+            for p in v: a = math.atan2(p[1], p[0]); k = 1 - .13 * abs(math.cos(a * 4)) ** 6; h = math.hypot(p[0], p[1]); q.append((p[0] * r * k, p[1] * r * k, p[2] * r * .74 * (1 - .22 * math.exp(-(h / .28) ** 2))))
+            obj('pump', q, f, pk, True, (x, y, .10 + r * .68)); obj('stem', *tubez([(x, y, .10 + r * 1.22), (x + .01, y, .10 + r * 1.5), (x + .05, y, .10 + r * 1.72)], [.022, .015, .012], 8), lf)
+        pump(cx - .32, cy - .13, .165); pump(cx + .02, cy - .20, .120); pump(cx - .05, cy + .15, .14)
+        for i in range(15): inst(T_[i % 3], (cx + rnd.uniform(-.48, .48), cy + rnd.uniform(-.05, .30), .09), rnd.uniform(.6, 1.05), rnd.uniform(0, 6))
+        for i in range(5):   # соняшники й мальви
+            x, y, h = cx + .20 + .075 * i + rnd.uniform(-.02, .02), cy + rnd.uniform(-.16, .22), rnd.uniform(.42, .86); beam((x, y, .08), (x + .02, y - .02, h), .009, lf, 7); c = (x + .02, y - .045, h); pc = ['#F7C02E', '#F7C02E', '#E98AB0'][i % 3]; ball(c, (.040, .020, .040), material('ht', '#5A3418', .9), 2)
+            for k in range(12): a = k * .5236; o = ball((c[0] + .066 * math.cos(a), c[1] + .008, c[2] + .066 * math.sin(a)), (.034, .007, .015), material('pt' + pc, pc, .7), 2); o.rotation_euler = (0, -a, 0)
+            for k in (.35, .62): o = ball((x + (.06 if k < .5 else -.06), y, h * k), (.060, .030, .012), lf, 2); o.rotation_euler = (0, .5 if k > .5 else -.5, 0)
+        beam((cx + .48, cy - .33, 0), (cx + .48, cy - .33, .42), .014, wd); cube((cx + .48, cy - .35, .38), (.10, .010, .055), wd2, 0, .006)
+    if j == 4:   # телескоп
+        cx, cy = 1.98, 1.75; T0 = (cx, cy, 1.02); [beam(T0, (cx + .42 * math.cos(a), cy + .42 * math.sin(a), -.02), .024, wd2) for a in (-2.2, -.4, 1.6)]; ball(T0, .062, gold); d = Vector((-.50, -.16, .62)).normalized(); P = lambda k: tuple(Vector((cx, cy, 1.10)) + d * k); br = material('brs', noisy([(.3, '#2E5A66'), (.7, '#3F7886')], 3), .35, 1, 0, 1, None, .3)
+        obj('t1', *tubez([P(-.42), P(-.40), P(.10)], [.060, .062, .064], 30), br); obj('t2', *tubez([P(.10), P(.62)], [.082, .092], 30), br); obj('t3', *tubez([P(-.58), P(-.42)], [.034, .036], 24), gold)
+        for k, r in ((.10, .088), (.60, .100), (-.41, .068), (.35, .092), (-.57, .042)): obj('r', *tubez([P(k - .016), P(k + .016)], [r, r], 30), gold)
+        obj('ln', *tubez([P(.62), P(.625)], [.086, .086], 30), material('lens', '#9FD8FF', .05, 1, 0, 1, ('#7CC4FF', 1.4 * W))); cube((cx + .02, cy - .30, .045), (.30, .20, .045), wd2, .25, .01); cube((cx + .05, cy - .30, .108), (.13, .09, .018), material('mp', '#EFDDB0', .9), .5, .004); beam((cx - .16, cy - .36, .125), (cx + .02, cy - .24, .125), .024, material('mp2', '#F6E9C6', .9))
+    if j == 5:   # хатинка під дерном
+        cx, cy = .95, 6.2; tf = material('tf', noisy([(.3, '#3E7A36'), (.55, '#6FA646'), (.75, '#9AC25C')], 3), .95, 1, .6, 16); wl = material('wl', noisy([(.35, '#E4D3AC'), (.65, '#F7EBCB')], 3), .9, 1, .3, 12); v, f = rock(12, 5, .05); o = obj('hill', [(p[0] * 2.35, p[1] * 2.0 + 1.30, max(-.3, p[2] * 1.98)) for p in v], f, tf, True, (cx, cy, 0))
+        n = 40; fr = [(1.38 * math.cos(a), -1.02, max(0, 1.62 * math.sin(a))) for a in np.linspace(0, math.pi, n)]; obj('front', fr + [(x, .6, z) for x, _, z in fr], [tuple(range(n))] + [(i, i + n, i + n + 1, i + 1) for i in range(n - 1)], wl, False, (cx, cy, 0)); obj('arch', *tubez([(1.40 * math.cos(a), -1.06, 1.64 * math.sin(a)) for a in np.linspace(-.02, math.pi + .02, 34)], [.085] * 34, 12), wd2, True, (cx, cy, 0))
+        dr = material('dr', noisy([(.3, '#1F6A4A'), (.7, '#2F8A62')], 5, 4, (4, 1, .3)), .6, 1, .3); obj('door', *tubez([(-.38, -1.05, .66), (-.38, -1.10, .66)], [.52, .52], 48), dr, False, (cx, cy, 0)); obj('dfr', *tubez([(-.38 + .55 * math.cos(a), -1.09, .66 + .55 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 49)], [.052] * 49, 10), wd, True, (cx, cy, 0)); ball((cx - .08, cy - 1.14, .66), .036, gold)
+        for k in (-.26, 0, .26): beam((cx - .38 + k, cy - 1.105, .66 - .44 * math.cos(k * 2)), (cx - .38 + k, cy - 1.105, .66 + .44 * math.cos(k * 2)), .006, wd, 5)
+        w = emitter(*tubez([(.62, -1.045, .86), (.62, -1.075, .86)], [.27, .27], 40), warm, 7 if night else 1.6); w.location = (cx, cy, 0); obj('wfr', *tubez([(.62 + .29 * math.cos(a), -1.08, .86 + .29 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 41)], [.040] * 41, 10), wd, True, (cx, cy, 0)); beam((cx + .62, cy - 1.10, .58), (cx + .62, cy - 1.10, 1.14), .018, wd); beam((cx + .34, cy - 1.10, .86), (cx + .90, cy - 1.10, .86), .018, wd)
+        st = material('stn', STONE, .9, 1, .5, 7); [scatter_rocks(lambda x, y: 0, st, [(cx - .38 + dx, cy - 1.45 - i * .42, .17)], 40 + i) for i, dx in enumerate((0, .08, -.03, .1))]; cube((cx + .95, cy + .7, 2.0), (.20, .20, .50), st, .1, .04); cube((cx + .95, cy + .7, 2.50), (.25, .25, .05), st, .1, .02); lamp((cx + .5, cy - 2.0, 1.0), warm, 70 * W, .3); lan(cx - 1.05, cy - 1.30, 1.10, 1.5)
+        T_ = [tuft(70 + i, tf, .20, 9, .014) for i in range(3)]; rr = random.Random(5)
+        for i in range(300): a, b = rr.uniform(0, math.pi), rr.uniform(-.75, 1.); r = math.sqrt(max(0, 1 - b * b)); x, y, z = math.cos(a) * r, b, math.sin(a) * r; inst(rr.choice(T_), (cx + x * 2.33, cy + y * 1.98 + 1.30, z * 1.95), rr.uniform(.6, 1.2), rr.uniform(0, 6))
+
+def layer(base, full, mask):   # різниця двох кадрів → прозорий шар: річ щільна, її тінь і світло — напівпрозорі
+    from PIL import ImageFilter, Image
+    L = lambda f: np.asarray(Image.open(f).convert('RGB'), float) / 255
+    B, A = L(base), L(full); M = np.asarray(Image.open(mask).convert('RGBA'), float)[..., 3] / 255; D = A - B; D = D * np.clip((np.abs(D).max(-1) - .018) / .03, 0, 1)[..., None]
+    need = np.maximum(D / np.maximum(1 - B, .02), -D / np.maximum(B, .02)).max(-1); al = np.clip(np.maximum(need, M), 0, 1); C = np.clip((B + D - B * (1 - al[..., None])) / np.maximum(al, 1e-3)[..., None], 0, 1); return Image.fromarray((np.dstack([C, al]) * 255 + .5).astype('u1'), 'RGBA')
+def run(i, t, w, smp, j=None):   # j — споруда табору окремим шаром
+    from PIL import Image
+    global K; K = (i, t); reset(); s = bpy.context.scene; sky(); [place0, place1, place2, place3, place4, place5][i]()
+    old = set(bpy.data.objects.keys()); j is not None and prop(j)
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.angle_y = math.radians(30); c.clip_end = 600; o = bpy.data.objects.new('c', c); p = Vector((0, -5, 1.3)); o.location = p; o.rotation_euler = (Vector((0, 0, 1.04)) - p).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o); s.camera = o
-    c.dof.use_dof = True; c.dof.focus_distance = 5.; c.dof.aperture_fstop = (1.2 if i == 2 else .6) if t == 'd' else (2.4 if i == 3 else 1.3)
+    c.dof.use_dof = True; c.dof.focus_distance = 5.; c.dof.aperture_fstop = (1.2 if i in (2, 5) else .6) if t == 'd' else (2.4 if i == 3 else 1.8 if i == 5 else 1.3)
     s.render.engine = 'CYCLES'; y = s.cycles; y.samples = smp; y.use_denoising = True; y.max_bounces = 5; y.transparent_max_bounces = 24; y.use_adaptive_sampling = True; y.adaptive_threshold = .03; y.sample_clamp_indirect = 4
     s.render.resolution_x = w; s.render.resolution_y = w * 3 // 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = EXP[t][i]
-    os.makedirs(OUT, exist_ok=True); f = os.path.join(OUT, '%d%s' % (i, t)); s.render.image_settings.file_format = 'PNG'; s.render.filepath = f + '.png'; bpy.ops.render.render(write_still=True)
-    from PIL import Image; Image.open(f + '.png').convert('RGB').save(f + '.webp', quality=84, method=6); os.remove(f + '.png'); print('готово', i, t, os.path.getsize(f + '.webp') // 1024, 'КБ', flush=True)
+    os.makedirs(OUT, exist_ok=True); s.render.image_settings.file_format = 'PNG'; shot = lambda f: (setattr(s.render, 'filepath', f), bpy.ops.render.render(write_still=True)); base = os.path.join(OUT, '%d%s' % (i, t)); f = base if j is None else os.path.join(OUT, 'c%d%s' % (j, t)); shot(f + '.png')
+    if j is None: Image.open(f + '.png').convert('RGB').save(f + '.webp', quality=84, method=6)
+    else:   # основа (5d.png / 5n.png) має бути з того самого запуску camp
+        for q in bpy.data.objects:
+            if q.name in old and q.type == 'MESH': q.is_holdout = True
+        s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'; y.samples = 32; y.max_bounces = 0; y.use_denoising = False; shot(f + 'm.png'); layer(base + '.png', f + '.png', f + 'm.png').save(f + '.webp', quality=84, method=6, exact=False); os.remove(f + 'm.png')
+    if i != 5 or j is not None: os.remove(f + '.png')
+    print('готово', i, j, t, os.path.getsize(f + '.webp') // 1024, 'КБ', flush=True)
 if __name__ == '__main__':
     a = sys.argv[1:] + ['all', 'both', '1080', '96'][len(sys.argv) - 1:]
-    for i in (range(5) if a[0] == 'all' else [int(a[0])]):
-        for t in ({'day': 'd', 'night': 'n', 'both': 'dn'}[a[1]]): run(i, t, int(a[2]), int(a[3]))
+    L = [(i, None) for i in range(5)] if a[0] == 'all' else [(5, None)] + [(5, j) for j in range(6)] if a[0] == 'camp' else [(int(a[0][0]), int(a[0][2:]) if '.' in a[0] else None)]
+    for i, j in L:
+        for t in ({'day': 'd', 'night': 'n', 'both': 'dn'}[a[1]]): run(i, t, int(a[2]), int(a[3]), j)

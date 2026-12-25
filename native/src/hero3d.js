@@ -2,28 +2,35 @@
    window.RS3D: mount(вузол, стан, опції) — живий герой; shot(стан, ширина, висота, кадр) — картинка. */
 import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BufferGeometry, BufferAttribute, MeshPhysicalMaterial, MeshBasicMaterial,
   DirectionalLight, HemisphereLight, PointLight, Color, PMREMGenerator, BoxGeometry, PlaneGeometry, SphereGeometry, TorusGeometry, BackSide, DoubleSide, AdditiveBlending, CanvasTexture,
-  ACESFilmicToneMapping, SRGBColorSpace, PCFShadowMap, Points, PointsMaterial, ShaderMaterial, ShadowMaterial } from 'three';
+  ACESFilmicToneMapping, SRGBColorSpace, PCFShadowMap, Points, PointsMaterial, ShaderMaterial, ShadowMaterial, Box3, Vector3 } from 'three';
 
 const SKIN = ['#F3C6A0', '#DFA376', '#BE7F50', '#87522F', '#573420'], HAIR = ['#1E1512', '#4A2A16', '#97531F', '#D6A24A', '#A3A7B0', '#752C1D'], CLOAK = ['#1F6A43', '#28509A', '#9A2C35', '#643A9C', '#B4701C', '#3B4854'];
 const TUNIC = ['#CDB789', '#D3C096', '#E2D2AC', '#EFE2C2', '#F7EDD6'];
 let model = null, R = null;
 
-const time = { value: 0 }, wind = { value: 1 }, step = { value: 0 };
+const pat = { value: 0 }, time = { value: 0 }, wind = { value: 1 }, step = { value: 0 };
 const NOISE = `
 float rsH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float rsN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(rsH(i),rsH(i+vec3(1,0,0)),f.x),mix(rsH(i+vec3(0,1,0)),rsH(i+vec3(1,1,0)),f.x),f.y),mix(mix(rsH(i+vec3(0,0,1)),rsH(i+vec3(1,0,1)),f.x),mix(rsH(i+vec3(0,1,1)),rsH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+// вишивка на плащі: 1 — зорі, 2 — листя
+const CLOTH = `
+float rsG=0.;if(rsC>.5){float an=atan(rsP.x,rsP.y+.1);vec2 q=vec2(an*(rsC>1.5?3.4:3.0),rsP.z*(rsC>1.5?6.2:5.6));float row=floor(q.y);q.x+=.5*mod(row,2.);vec2 id=floor(q),f=fract(q)-.5;float h=rsH(vec3(id,3.)),w=.03;
+if(rsC<1.5){f+=(vec2(rsH(vec3(id,7.)),rsH(vec3(id,9.)))-.5)*.4;f/=.55+.6*h;vec2 a=abs(f);float st=pow(a.x,.55)+pow(a.y,.55);rsG=smoothstep(.60+w,.60-w,st);vec2 g=fract(q*2.3+.3)-.5;rsG=max(rsG,step(.7,rsH(vec3(floor(q*2.3+.3),2.)))*smoothstep(.07,.03,length(g)));}
+else{float t=(h>.5?.7:-.7);f=mat2(cos(t),-sin(t),sin(t),cos(t))*f;float y=f.y/.40,wd=.19*(1.-y*y)*(1.-.35*y);float lf=smoothstep(wd+w,wd-w,abs(f.x))*step(abs(y),1.);float vein=smoothstep(.030,.012,abs(f.x))+smoothstep(.10,.05,abs(fract(y*3.-abs(f.x)*6.)-.5))*.6;rsG=lf*(1.-.75*clamp(vein,0.,1.));}
+rsG*=step(abs((id.x+.5-.5*mod(row,2.))/(rsC>1.5?3.4:3.0)),2.05)*smoothstep(.16,.24,rsP.z)*smoothstep(1.06,.98,rsP.z);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.55,.16),rsG*.9);}`;
 // рух у шейдері: дихання для всіх частин однаково, край плаща — від вітру; фактура — дрібний рельєф за координатами моделі
 function mat(o, grain, kind, cloth, legs) {
   const m = new MeshPhysicalMaterial(Object.assign({ vertexColors: true, roughness: .8, metalness: 0 }, o));
   m.onBeforeCompile = s => {
-    s.uniforms.rsT = time; s.uniforms.rsW = wind; s.uniforms.rsS = step;
+    s.uniforms.rsT = time; s.uniforms.rsW = wind; s.uniforms.rsS = step; if (cloth) s.uniforms.rsC = pat;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float rsT;uniform float rsW;uniform float rsS;varying vec3 rsP;').replace('#include <begin_vertex>', `#include <begin_vertex>
       rsP=position; ${legs ? 'if(position.z<.60){float rsA=rsS*sign(position.x)*smoothstep(.60,.50,position.z);vec2 rsQ=vec2(position.y,position.z-.60);transformed.y=rsQ.x*cos(rsA)-rsQ.y*sin(rsA);transformed.z=.60+rsQ.x*sin(rsA)+rsQ.y*cos(rsA);}' : ''} float rsB=sin(rsT*1.5)*smoothstep(.72,1.08,position.z); transformed.z+=rsB*.0045; transformed.y-=rsB*.004*smoothstep(1.35,1.1,position.z);
       ${cloth ? 'transformed.yz=position.yz+vec2(-rsB*.004*smoothstep(1.35,1.1,position.z),rsB*.0045);float rsK=clamp((1.02-position.z)/.9,0.,1.);rsK*=rsK*rsW;transformed.y+=rsK*(.022*sin(rsT*1.25+position.x*5.)+.010*sin(rsT*2.3+position.x*11.));transformed.x+=rsK*.016*sin(rsT*1.05+position.y*6.+position.z*2.);' : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 rsP;' + NOISE + `
-      float rsF(vec3 p){${kind === 'weave' ? 'return .55*rsN(p*190.)+.45*(sin(p.x*520.+p.y*300.)*sin(p.z*520.))*.5+.6*rsN(p*38.);' : kind === 'wood' ? 'return rsN(p*vec3(210.,210.,16.))+.5*rsN(p*vec3(90.,90.,9.));' : kind === 'hair' ? 'float az=atan(p.x,-p.y);return .7*mix(rsN(vec3(p.x*130.,p.y*130.,p.z*20.)),rsN(vec3(az*34.,p.z*7.,p.y*3.)),smoothstep(1.24,1.44,p.z));' : 'return rsN(p*95.)+.5*rsN(p*230.);'}}`)
-      .replace('#include <color_fragment>', kind !== 'eye' ? '#include <color_fragment>' : `{vec2 q=vec2(abs(rsP.x)-.104,rsP.z-1.474);float d=length(q*vec2(1.,.93)),w=max(fwidth(d),.0004),a=atan(q.y,q.x);vec3 iris=mix(vec3(.62,.30,.10),vec3(.20,.075,.025),smoothstep(-.03,.032,q.y));iris*=.8+.35*rsN(vec3(a*9.,d*60.,1.));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 rsP;' + (cloth ? 'uniform float rsC;' : '') + NOISE + `
+      float rsF(vec3 p){${kind === 'weave' ? 'return .55*rsN(p*190.)+.45*(sin(p.x*520.+p.y*300.)*sin(p.z*520.))*.5+.6*rsN(p*38.);' : kind === 'wood' ? 'return rsN(p*vec3(210.,210.,16.))+.5*rsN(p*vec3(90.,90.,9.));' : kind === 'fur' ? 'return rsN(vec3(p.x*150.+p.z*40.,p.y*150.,p.z*46.))+.4*rsN(p*30.);' : kind === 'hair' ? 'float az=atan(p.x,-p.y);return .7*mix(rsN(vec3(p.x*130.,p.y*130.,p.z*20.)),rsN(vec3(az*34.,p.z*7.,p.y*3.)),smoothstep(1.24,1.44,p.z));' : 'return rsN(p*95.)+.5*rsN(p*230.);'}}`)
+      .replace('#include <color_fragment>', kind !== 'eye' ? '#include <color_fragment>' + (cloth === 1 ? CLOTH : '') : `{vec2 q=vec2(abs(rsP.x)-.104,rsP.z-1.474);float d=length(q*vec2(1.,.93)),w=max(fwidth(d),.0004),a=atan(q.y,q.x);vec3 iris=mix(vec3(.62,.30,.10),vec3(.20,.075,.025),smoothstep(-.03,.032,q.y));iris*=.8+.35*rsN(vec3(a*9.,d*60.,1.));
         vec3 c=mix(vec3(.93,.92,.90)*(.62+.38*smoothstep(.062,.02,q.y)),vec3(.05,.022,.012),smoothstep(.0405+w,.0405-w,d));c=mix(c,iris,smoothstep(.0365+w,.0355-w,d));c=mix(c,vec3(.012,.008,.007),smoothstep(.0190+w,.0190-w,d));diffuseColor.rgb=c;}`)
+      .replace('#include <emissivemap_fragment>', cloth === 1 ? '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=rsG*vec3(.95,.62,.18)*.55;' : '#include <emissivemap_fragment>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {float e=.0016;float a=rsF(rsP);vec3 g=vec3(rsF(rsP+vec3(e,0,0))-a,rsF(rsP+vec3(0,e,0))-a,rsF(rsP+vec3(0,0,e))-a);vec3 dx=dFdx(rsP),dy=dFdy(rsP);float fade=clamp(.0022/max(length(dx)+length(dy),1e-5),0.,1.);
        vec3 vx=dFdx(-vViewPosition),vy=dFdy(-vViewPosition);float hx=dot(g,dx)/e,hy=dot(g,dy)/e;vec3 r1=cross(vy,normal),r2=cross(normal,vx);float det=dot(vx,r1);
@@ -52,6 +59,7 @@ function setup() {
   const sh = new Mesh(new PlaneGeometry(1.25, .95), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .002; sc.add(sh);
   const dot = document.createElement('canvas'); dot.width = dot.height = 64; const y = dot.getContext('2d'), k = y.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, 'rgba(255,240,200,1)'); k.addColorStop(.25, 'rgba(255,215,130,.75)'); k.addColorStop(1, 'rgba(255,200,100,0)'); y.fillStyle = k; y.fillRect(0, 0, 64, 64);
   const pg = new BufferGeometry(), pa = new Float32Array(26 * 3); pg.setAttribute('position', new BufferAttribute(pa, 3)); const sparks = new Points(pg, new PointsMaterial({ map: new CanvasTexture(dot), size: .055, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false })); sparks.frustumCulled = false; sc.add(sparks);
+  const orbs = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(40 * 3), 3)), sparks.material.clone()); orbs.material.size = .17; orbs.frustumCulled = false; orbs.visible = false; orbs.renderOrder = 5; sc.add(orbs);
   const halo = new Group(), hm = new MeshBasicMaterial({ color: '#FFE09A', transparent: true, opacity: .8, toneMapped: false }); halo.add(new Mesh(new TorusGeometry(.40, .0055, 8, 90), hm), new Mesh(new TorusGeometry(.45, .0025, 6, 90), hm)); halo.position.set(0, 1.60, -.30); spin.add(halo);
   const floor = new Mesh(new PlaneGeometry(7, 7), new ShadowMaterial({ opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
   const fg = new Group(), fb = new Group(); fb.rotation.x = -Math.PI / 2; fg.add(fb); sc.add(fg);
@@ -82,9 +90,35 @@ function setup() {
     const m = /^hair/.test(n) || a === 'beard' || a === 'brow' ? M.hair : a === 'cover' ? M.strap : n === 'trim.cloak' ? M.trimC : a === 'sole' ? M.strap : M[a]; put(n, m, ey ? eyes : hd ? head : body);
   });
   r.domElement.addEventListener('webglcontextlost', () => { if (R && R.r === r) { R.lost = 1; live.forEach(v => { v.dirty = 1; }); } });
-  return R = { floor, fg, flames, gg, gh, ember, smoke, r, sc, spin, body, head, eyes, M, P, fire, lamp, sparks, halo, sh, key, rim };
+  return R = { saga: 0, orbs, floor, fg, flames, gg, gh, ember, smoke, r, sc, spin, body, head, eyes, M, P, fire, lamp, sparks, halo, sh, key, rim };
 }
 
+// тіні: темний туман із сяйвом по краю; k — наскільки розвіялась, h — спалах від світла
+const TINT = [['#2A2B4F', '#8FA4FF'], ['#4A2A3C', '#FF9A8A'], ['#7A3512', '#FFB55C'], ['#1F3B3D', '#7BE6D2'], ['#33244E', '#C79BFF']];
+function shadeMat(i, eye) {
+  const u = { t: time, k: { value: 0 }, h: { value: 0 }, a: { value: new Color(TINT[i][0]) }, b: { value: new Color(TINT[i][1]) } };
+  return new ShaderMaterial({ uniforms: u, transparent: true, vertexColors: true, vertexShader: `uniform float t;uniform float h;varying vec3 P,Nn,E;varying vec3 vC;void main(){vC=color;vec3 p=position;float g=smoothstep(.02,.9,p.z);p.x+=(.022*sin(t*1.1+p.z*3.)+h*.03*sin(t*60.+p.z*20.))*g;p.y+=.016*sin(t*.9+p.z*2.4)*g;p.z*=1.+.014*sin(t*1.5);${eye ? '' : 'p+=normal*(.007*sin(t*1.7+p.x*11.+p.z*8.)+.02*h);'}P=position;vec4 m=modelViewMatrix*vec4(p,1.);E=-m.xyz;Nn=normalMatrix*normal;gl_Position=projectionMatrix*m;}`,
+    fragmentShader: `varying vec3 P,Nn,E;varying vec3 vC;uniform float t,k,h;uniform vec3 a,b;${NOISE}void main(){float n=.6*rsN(P*7.+vec3(0,0,-t*.35))+.4*rsN(P*17.+vec3(0,0,-t*.6));float cut=n-k*1.25+.0001;if(k>.001&&cut<0.)discard;float edge=k>.001?smoothstep(.13,0.,cut):0.;
+      ${eye === 1 ? 'vec3 c=mix(b,vec3(1.),.72)*(1.15+.1*sin(t*2.));float al=1.;' : eye === 2 ? 'vec3 c=a*.25;float al=1.;' : `vec3 N=normalize(Nn),V=normalize(E);float f=pow(1.-clamp(dot(N,V),0.,1.),2.4),l=.5+.5*dot(N,normalize(vec3(-.5,.8,.6)));${eye === 3 ? 'vec3 c=mix(vec3(.55,.50,.62),vec3(.98,.94,.90),l)*vC.r;float al=1.;' : 'vec3 c=a*(.35+1.25*l*l)*mix(.35,1.,vC.r)*(.82+.45*n)+b*f*(.75+.3*n)+b*.10*smoothstep(.62,.9,n);float al=smoothstep(.0,.42,P.z+(n-.5)*.42);'}`}
+      c=mix(c,vec3(1.,.90,.62),clamp(h*.55,0.,1.))+vec3(1.,.74,.32)*edge*1.6;gl_FragColor=vec4(c,al*(k>.9?(1.-k)*10.:1.));\n#include <colorspace_fragment>\n}` });
+}
+function addSaga(geo) {   // супутники, тіні й речі: другий файл, завантажується, лише коли потрібен
+  const { M, P, body, head, sc, spin } = R, fur = mat({ roughness: .82, sheen: .7, sheenRoughness: .5, sheenColor: new Color('#FFE9CC') }, .5, 'fur'), black = mat({ color: '#120C0A', roughness: .08, clearcoat: 1, clearcoatRoughness: .04 }, 0, 'fine'), owl = owlEye(), tone = {};
+  const G = { leaf: mat({ roughness: .62, side: DoubleSide }, .5, 'fine'), petal: mat({ roughness: .7 }, 0, 'fine'), heart: mat({ roughness: .7 }, .8, 'fine'), hat: mat({ color: '#2F3F86', roughness: .9, sheen: .6, sheenRoughness: .5, sheenColor: new Color('#9FB2FF') }, 1.1, 'weave'), roll: mat({ color: '#A8583A', roughness: .95 }, 1.3, 'weave'), star: M.gold, pouch: mat({ color: '#82502A', roughness: .72 }, .35, 'fine'), strap: mat({ color: '#4A2814', roughness: .66 }, .35, 'fine'),
+    cryst: mat({ color: '#7FD8FF', roughness: .05, clearcoat: 1, clearcoatRoughness: .03, emissive: new Color('#2BA5F0'), emissiveIntensity: 1.1, flatShading: true }, 0, 'fine'), steel: mat({ color: '#D5E2F0', metalness: 1, roughness: .16, emissive: new Color('#5D84C8'), emissiveIntensity: .35 }, .1, 'fine'),
+    wing: new ShaderMaterial({ uniforms: { t: time }, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide, vertexShader: 'varying vec3 P,N,E;uniform float t;void main(){P=position;vec3 p=position;float w=abs(p.x);p.y+=.10*w*w*sin(t*1.6)+.05*w;p.z+=.03*w*sin(t*1.6+.6);vec4 m=modelViewMatrix*vec4(p,1.);E=-m.xyz;N=normalMatrix*normal;gl_Position=projectionMatrix*m;}',
+      fragmentShader: `varying vec3 P,N,E;uniform float t;${NOISE}void main(){float f=pow(1.-abs(dot(normalize(N),normalize(E))),1.3),r=length(vec2(abs(P.x)-.05,P.z-1.)),s=.5+.5*sin(r*16.-t*2.);vec3 c=mix(vec3(1.,.86,.50),vec3(.62,.86,1.),smoothstep(.25,.95,r));float a=(.42+.5*f+.12*s)*smoothstep(.02,.16,r);gl_FragColor=vec4(c*(.95+.35*f+.1*s),clamp(a,0.,.95));\n#include <colorspace_fragment>\n}` }) };
+  R.pets = [0, 1, 2].map(i => { const g = new Group(), b = new Group(), h = new Group(), e = new Group(); b.rotation.x = -Math.PI / 2; g.add(b); b.add(h); h.add(e); const hz = [.42, .42, .40][i], ez = [.497, .515, .472][i]; h.position.z = hz; e.position.z = ez - hz; g.visible = false; sc.add(g); const s = R.sh.clone(); s.scale.setScalar(.52); s.position.set(0, .004, 0); g.add(s); g.userData = { b, h, e }; return g; });
+  R.shades = [0, 1, 2, 3, 4].map(i => { const g = new Group(), b = new Group(); b.rotation.x = -Math.PI / 2; g.add(b); g.visible = false; sc.add(g); const s = R.sh.clone(); s.position.set(0, .003, 0); s.scale.set(1.25, 1.1, 1); g.add(s); g.userData = { b, m: [], s }; return g; });
+  Object.keys(geo).forEach(n => {
+    const [a, k] = n.split('.'), i = +a.slice(-1), q = new Mesh(geo[n]); q.frustumCulled = false; q.castShadow = q.receiveShadow = !/eye|shine|wing/.test(k);
+    if (a.startsWith('pet')) { const u = R.pets[i].userData; q.material = k === 'shine' ? M.shine : k === 'eye' ? (i === 2 ? owl : black) : fur; if (k === 'body') return u.b.add(q); if (k === 'head') { q.position.z = -u.h.position.z; return u.h.add(q); } q.position.z = -u.h.position.z - u.e.position.z; return u.e.add(q); }
+    if (a.startsWith('sh')) { const u = R.shades[i].userData; q.material = shadeMat(i, { body: 0, eye: 1, mouth: 2, mask: 3 }[k]); q.renderOrder = k === 'body' ? 1 : 2; q.castShadow = q.receiveShadow = false; u.m.push(q.material); return u.b.add(q); }
+    q.material = G[k] || M[k]; if (k === 'steel') q.material = G.steel; P[n] = q; q.visible = false; if (/^g[025]$/.test(a)) { q.position.set(0, -.02, -1.16); head.add(q); } else body.add(q);
+  });
+  R.saga = 1;
+}
+function owlEye() { const m = mat({ roughness: .1, clearcoat: 1, clearcoatRoughness: .04 }, 0, 'fine'), f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '{float d=length(vec2(abs(rsP.x)-.070,rsP.z-.472)),w=max(fwidth(d),.0004);diffuseColor.rgb=mix(vec3(.012,.008,.007),mix(vec3(.95,.42,.05),vec3(.30,.09,.02),smoothstep(.030,.044,d)),smoothstep(.0255-w,.0255+w,d));}'); }; m.customProgramCacheKey = () => 'owl'; return m; }
 function dress(s) {
   const { M, P, lamp, halo, sparks } = setup(), l = s.look, t = s.tier, on = (n, v) => { if (P[n]) P[n].visible = !!v; };
   col(M.skin, SKIN[l.skin]); col(M.mouth, SKIN[l.skin], ['#7A1F1C', .72]); col(M.hair, HAIR[l.hairC]); M.hair.sheenColor.set(HAIR[l.hairC]).lerp(new Color('#FFFFFF'), .35);
@@ -96,9 +130,24 @@ function dress(s) {
   on('gold.medal', t >= 3); on('gem.medal', t >= 3); on('gold.chain', t >= 3); on('gold.circlet', t === 3); on('gem.circlet', t === 3); on('gold.crown', t === 4); on('gold.balls', t === 4); on('gem.crown', t === 4);
   const w = s.path; on('wood.staff', w === 0); on('strap.staff', w === 0); on('wood.knob', w === 0 && t < 2); on('wood.curl', w === 0 && t >= 2); on('gold.lantern', w === 0 && t >= 2); on('glow.lantern', w === 0 && t >= 2);
   on('wood.hammer', w === 1); on('steel.hammer', w === 1); on('gold.hammer', w === 1 && t >= 1); on('cover.book', w === 2); on('page.book', w === 2); on('gold.mark', w === 2);
-  lamp.intensity = t >= 2 ? [1.1, .35, .9][w] : 0; lamp.position.set(...[[.53, -.30, 1.40], [.37, -.45, 1.22], [.33, -.20, 1.12]][w]); halo.visible = t === 4; sparks.visible = t >= 3; sparks.material.size = t === 4 ? .06 : .042;
+  const g = s.gear || [], [gh, gd, gb, gc] = [0, 1, 2, 3].map(i => R.saga && g[i] != null ? g[i] : -1); pat.value = gc === 6 ? 1 : gc === 8 ? 2 : 0;
+  if (R.saga) Object.keys(P).forEach(n => { const m = /^g(\d)\./.exec(n); if (m) P[n].visible = [gh, gd, gb].includes(+m[1]); });
+  if (gh >= 0) ['gold.circlet', 'gem.circlet', 'gold.crown', 'gold.balls', 'gem.crown'].forEach(n => on(n, 0));
+  if (gh === 2 && l.hair === 2) { on('hair2', 0); on('hair0', 1); }   // пучок не вміщується під капелюх
+  if (gd >= 0) Object.keys(P).forEach(n => { if (/^(wood\.(staff|knob|curl|hammer)|strap\.staff|gold\.(lantern|hammer|mark)|glow\.lantern|steel\.hammer|cover\.book|page\.book)$/.test(n)) P[n].visible = false; });
+  lamp.color.set(gd === 4 ? '#6CC8FF' : '#FFC163');
+  lamp.intensity = t >= 2 ? [1.1, .35, .9][w] : 0; lamp.position.set(...[[.53, -.30, 1.40], [.37, -.45, 1.22], [.33, -.20, 1.12]][w]); if (gd >= 0) lamp.intensity = 0; if (gd === 4) { lamp.intensity = .55; lamp.position.set(.37, -.34, 1.62); } halo.visible = t === 4; sparks.visible = t >= 3; sparks.material.size = t === 4 ? .06 : .042;
 }
 function sparkle(t) { const a = R.sparks.geometry.attributes.position; for (let i = 0; i < 26; i++) { const k = (t * .06 + i * .383) % 1, an = i * 2.4 + t * .22, r = .48 + .16 * Math.sin(i * 7); a.setXYZ(i, Math.cos(an) * r, .1 + k * 1.85, Math.sin(an) * r); } a.needsUpdate = true; R.sparks.material.opacity = .85; }
+// супутник біля героя і тінь навпроти
+function beasts(s, o, t) {
+  if (!R.saga) return; const pi = s.pet == null || o.empty === 2 ? -1 : s.pet, sd = o.shade;
+  R.pets.forEach((g, i) => { g.visible = i === pi; if (i !== pi) return; const { b, h, e } = g.userData, k = (s.petS || 1) * (o.petK || 1), hop = o.cheer ? Math.abs(Math.sin(t * 7)) * .09 : 0; g.scale.setScalar(k); g.position.set(o.petX == null ? (o.x || 0) + .66 : o.petX, hop, o.petZ == null ? .34 : o.petZ); g.rotation.y = o.petTurn == null ? -.35 : o.petTurn;
+    b.scale.set(1, 1, o.still ? 1 : 1 + .012 * Math.sin(t * 2.2)); h.rotation.set(.05 * Math.sin(t * .9), .10 * Math.sin(t * .53 + 2) * Math.sin(t * .31), .28 * Math.sin(t * .37) * Math.sin(t * .83 + 1)); const w = (t + .6) % 3.7; e.scale.z = o.still ? 1 : w < .16 ? Math.max(.08, Math.abs(w - .08) / .08) : 1; });
+  R.shades.forEach((g, i) => { g.visible = !!sd && sd.i === i; if (!g.visible) return; const k = sd.s || .92; g.scale.setScalar(k); g.position.set(sd.x == null ? .72 : sd.x, .012 + .02 * Math.sin(t * 1.3), sd.z == null ? -.25 : sd.z); g.rotation.y = sd.turn == null ? -.42 : sd.turn; g.userData.s.material.opacity = 1 - (sd.k || 0); g.userData.m.forEach(m => { m.uniforms.k.value = sd.k || 0; m.uniforms.h.value = sd.h || 0; }); });
+  const a = R.orbs.geometry.attributes.position; R.orbs.visible = false; if (sd && sd.fly && sd.fly.length) { R.orbs.visible = true; for (let i = 0; i < 40; i++) { const f = sd.fly[i / 8 | 0]; if (f == null) { a.setXYZ(i, 0, -9, 0); continue; } const q = Math.max(0, f - (i % 8) * .028), x0 = (o.x || 0) + .37, x1 = g0(sd.x, .72); a.setXYZ(i, x0 + (x1 - x0) * q, 1.05 + .55 * Math.sin(Math.PI * q) - .1 * q + .02 * Math.sin(i * 9), .3 - .3 * q + .02 * Math.cos(i * 5)); } a.needsUpdate = true; }
+}
+const g0 = (v, d) => v == null ? d : v;
 // вогнище: n від 0 (жар) до 3
 function blaze(n, t, x, z) {
   const { fg, flames, gg, gh, ember, smoke, fire, M } = R, on = n != null; fg.visible = on; fire.intensity = 0; if (!on) return; const f = 1 + .13 * Math.sin(t * 11) + .09 * Math.sin(t * 17.3 + 1), k = [0, .62, .86, 1.12][n]; fg.position.set(x, 0, z); fire.position.set(x, .42, z + .12);
@@ -107,12 +156,12 @@ function blaze(n, t, x, z) {
   smoke.forEach((m, i) => { const q = (t * .16 + i / 4) % 1; m.visible = n === 0; m.position.set(.05 * Math.sin(q * 6 + i), .18 + q * .75, 0); m.scale.setScalar(.35 + q * 1.1); m.material.opacity = .34 * Math.sin(Math.PI * q); });
 }
 // кадри: scene — та сама камера, що й у фонів (art/places/render.py); решта — окремі портрети
-const FRAMES = { full: [.985, 2.10, .985], card: [.88, 1.92, 1.02], face: [1.50, .78, 1.52], chip: [1.60, .96, 1.62] };
+const FRAMES = { full: [.985, 2.10, .985], card: [.88, 1.92, 1.02], face: [1.50, .78, 1.52], tall: [1.10, 2.42, 1.10], pet: [.35, .88, .42], shade: [1.0, 2.35, 1.05], chip: [1.60, .96, 1.62] };
 const LIGHT = [['#FFEACF', '#C4D4F8'], ['#FFEBD2', '#C6D6FF'], ['#FFF1E2', '#CAD8FF'], ['#FFDCCB', '#CDC6FF'], ['#FFE4BC', '#D8CCF4']], RIM = [['#CFF0D8', '#7FB8D8'], ['#BFE3FF', '#8FB4FF'], ['#CFE4FF', '#9CBcFF'], ['#C8B6FF', '#8F9CFF'], ['#FFE0A0', '#FFC878']];
 function draw(s, o, w, h, px) {
-  if (setup().lost) { const old = R.r; R = null; setup(); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
+  if (setup().lost) { const old = R.r; R = null; setup(); if (model.saga) addSaga(model.saga); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
   const { r, sc, spin, head, eyes, sh, key, rim, floor } = R, cam = R.cam || (R.cam = new PerspectiveCamera(24, 1, .1, 30)), t = o.t || 0, reg = o.reg || 0, n = o.dark ? 1 : 0, scene = o.frame === 'scene';
-  dress(s); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, .42);
+  dress(s); beasts(s, o, t); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, .42);
   sc.environmentIntensity = [.66, .46][n]; key.intensity = [2.9, 2.1][n]; key.color.set(LIGHT[reg][n]); rim.color.set(RIM[reg][n]); rim.intensity = [2.4, 3][n]; key.position.x = -1.7 + (o.x || 0); key.target.position.x = o.x || 0;
   head.rotation.set(.018 * Math.sin(t * .75), .012 * Math.sin(t * .6 + 1), .075 * Math.sin(t * .42)); const b = (t + 1.7) % 4.3; eyes.scale.z = o.still ? 1 : b < .16 ? Math.max(.08, Math.abs(b - .08) / .08) : 1; if (s.tier >= 3) sparkle(t); R.sparks.visible = R.sparks.visible && !o.empty; R.sparks.position.x = o.x || 0;
   if (scene) { const [W, H, ox, oy] = o.crop(w, h); cam.fov = 30; cam.aspect = W / H; cam.position.set(0, 1.3, 5); cam.lookAt(0, 1.04, 0); cam.setViewOffset(W, H, ox, oy, w, h); }
@@ -120,6 +169,14 @@ function draw(s, o, w, h, px) {
   cam.updateProjectionMatrix(); if (R.pr !== px) r.setPixelRatio(R.pr = px); if (R.w !== w || R.h !== h) r.setSize(R.w = w, R.h = h, false); r.render(sc, cam);
 }
 
+// річ окремо, без героя
+function item(i, w, h) {
+  const { r, sc, spin, body, head, P } = R, off = [], bb = new Box3(); draw({ look: { skin: 0, hair: 0, hairC: 0, cloak: 0 }, path: 0, tier: 0, gear: [i, i, i, -1] }, { frame: 'full', still: 1, turn: 0, wind: 0, t: 0 }, w, h, 2); const cam = R.cam;
+  const own = new Set(Object.keys(P).filter(n => n.startsWith('g' + i + '.')).map(n => P[n])); [body, head].forEach(g => g.children.forEach(m => { if (m.isMesh && !own.has(m)) { off.push([m, m.visible]); m.visible = false; } }));
+  const sh = R.sh.visible, ey = R.eyes.visible, sp = R.sparks.visible; R.sh.visible = R.eyes.visible = R.sparks.visible = false; spin.rotation.y = i === 1 ? 2.6 : i === 9 ? 3.14 : i === 3 ? -.25 : .35; spin.rotation.z = i === 3 || i === 4 || i === 7 ? -.75 : 0; sc.updateMatrixWorld(true);
+  own.forEach(m => bb.expandByObject(m, true)); const c = bb.getCenter(new Vector3()), z = bb.getSize(new Vector3()), H = Math.max(z.y, z.x / (w / h)) * 1.16; cam.clearViewOffset(); cam.fov = 24; cam.aspect = w / h; cam.position.set(c.x, c.y + H * .25, c.z + H / 2 / Math.tan(12 * Math.PI / 180) + z.z / 2); cam.lookAt(c); cam.updateProjectionMatrix(); r.render(sc, cam);
+  off.forEach(([m, v]) => { m.visible = v; }); R.sh.visible = sh; R.eyes.visible = ey; R.sparks.visible = sp; spin.rotation.z = 0;
+}
 const loadModel = src => fetch(src).then(x => { if (!x.ok && x.status) throw Error('hero ' + x.status); return x.arrayBuffer(); }).then(b => {
   const n = new DataView(b).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), at = 4 + n, geo = {}, sz = j.hi.map((v, i) => v - j.lo[i]);
   j.parts.forEach(([name, o, v, f, c]) => {
@@ -136,6 +193,7 @@ function paint(v, now) {
   o.turn = v.turn + (q ? 0 : .05 * Math.sin(now / 2600));
   if (o.walk && !q) { v.ms = (v.ms || 0) + Math.min(70, now - (v.was || now)); v.was = now; const k = v.ms / 2100;   // повільний кадр не проковтує кроки
     if (k < 1) { const e = 1 - Math.pow(1 - k, 1.6), a = Math.min(1, (1 - k) * 4), p = k * 21; o.x = o.x - 1.75 * (1 - e); o.step = .55 * a * Math.sin(p); o.y = .028 * a * Math.abs(Math.cos(p)); o.turn = v.rest + 1.15 * a; } else v.o.walk = 0; }
+  if (o.shade) { const d = o.shade = Object.assign({}, v.o.shade); if (v.hit && !q) { const T = (now - v.hit.t) / 1000, n = v.hit.n, L = n * .32 + 1; d.fly = []; let hs = 0; for (let i = 0; i < n; i++) { const f = (T - .35 - i * .32) / .7; d.fly.push(f > 0 && f < 1.15 ? Math.min(f, 1.15) : null); const e = f - .95; if (e > 0) hs = Math.max(hs, Math.exp(-e * 5)); } d.h = hs; if (T > L + .3 && !v.hit.told) { v.hit.told = 1; if (v.hit.done) v.hit.done(); } if (v.hit.kill) { d.k = Math.max(0, Math.min(1, (T - L - .3) / 2.4)); o.cheer = d.k > .5; } else if (T > L + 1.4) v.hit = 0; } }
   draw(v.state, o, w, h, px); const c = v.cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(R.r.domElement, 0, 0, W, H, 0, 0, W, H); v.el.classList.add('ready');
 }
 function tick(now) {
@@ -145,12 +203,14 @@ function tick(now) {
 window.RS3D = {
   lose: () => R && R.r.forceContextLoss(),   // для перевірок
   init: src => model ? Promise.resolve() : loadModel(src).then(m => { model = m; setup(); }),
+  more: src => { if (!model.wait) { model.wait = loadModel(src).then(m => { model.saga = m.geo; addSaga(m.geo); cache.clear(); live.forEach(v => { v.dirty = 1; }); }); model.wait.catch(() => { model.wait = null; }); } return model.wait; },
+  item(i, w, h) { const k = 'item' + i + w; if (cache.has(k)) return cache.get(k); if (R.lost) draw({ look: {}, path: 0, tier: 0 }, {}, w, h, 2); item(i, w, h); const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(R.r.domElement, 0, 0); const u = c.toDataURL('image/png'); cache.set(k, u); return u; },
   mount(el, state, o) {
     const cv = document.createElement('canvas'), v = { el, cv, state, o: o || {}, turn: (o && o.rest) || 0, rest: (o && o.rest) || 0, speed: 0, seen: 1, dirty: 1 }; cv.className = 'rg-cv'; cv.setAttribute('aria-hidden', 'true'); el.append(cv);
     if (v.o.spin) { let x = 0; cv.style.touchAction = 'pan-y'; cv.onpointerdown = e => { v.drag = 1; x = e.clientX; v.speed = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) { } }; cv.onpointermove = e => { if (!v.drag) return; const d = (e.clientX - x) * .012; x = e.clientX; v.turn += d; v.speed = d; }; cv.onpointerup = cv.onpointercancel = () => { v.drag = 0; }; }
     if (window.IntersectionObserver) new IntersectionObserver(e => { v.seen = e[e.length - 1].isIntersecting; }).observe(el);
     live.add(v); if (el.isConnected) paint(v, performance.now()); if (!raf) raf = requestAnimationFrame(tick);
-    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, view: v };
+    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, strike(n, kill, done) { if (still()) { if (kill) v.o.shade.k = 1; v.dirty = 1; if (done) done(); } else v.hit = { t: performance.now(), n: Math.min(5, n), kill, done }; }, view: v };
   },
   shot(state, w, h, frame, o) {
     const k = JSON.stringify([state, w, h, frame, o]); if (cache.has(k)) return cache.get(k); draw(state, Object.assign({ frame, still: 1, turn: .32, wind: 0, t: 0 }, o), w, h, 2);
