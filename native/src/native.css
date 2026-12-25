@@ -259,3 +259,9 @@ html.rpg{background:#1B3A2B}
 .rg-share svg{width:21px;height:21px}
 .rg-share:disabled{opacity:.6}
 .rg-poster{display:block;width:auto;max-width:100%;max-height:58vh;margin:0 auto 14px;border-radius:10px}
+/* гра: супутник озивається */
+.rg-view{position:relative}
+.rg-petbtn{position:absolute;left:52%;bottom:3%;width:19%;height:32%;padding:0;border:0;border-radius:16px;background:none}
+.rg-say{position:absolute;left:54%;right:12px;top:62px;width:fit-content;max-width:260px;padding:8px 11px;border-radius:16px 16px 16px 4px;background:rgba(255,250,235,.96);color:#2B2A1E;font-size:14px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.22);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none}
+.rg-say.on{opacity:1;visibility:visible;transform:none}
+@media (prefers-reduced-motion:reduce){.rg-say{transition:none}}

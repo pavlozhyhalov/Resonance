@@ -233,7 +233,7 @@ async function __rgHome(stat, st, td, rec) {
   stat.className = 'card rg-home';
   var scene = __rgScene('rg-scene', { tag: 'button', reg: reg, tier: reg, x: -.30, turn: .30, fire: q.done, petX: .30, petZ: .55, petTurn: -.25 });
   scene.setAttribute('aria-label', T7('Герой', 'Герой', 'Hero', 'Bohater', 'Héroe', 'Héros', 'Held')); scene.onclick = function () { C('rozvytok'); };
-  stat.append(scene, o('button', { class: 'rg-place', onclick: function () { C('map'); } }, o('span', { text: __rgPlaces[w.level - 1][0]() }), o('span', { text: '›' })),
+  stat.append(o('div', { class: 'rg-view' }, scene, __rgPetTouch(scene, q.done)), o('button', { class: 'rg-place', onclick: function () { C('map'); } }, o('span', { text: __rgPlaces[w.level - 1][0]() }), o('span', { text: '›' })),
     o('div', { class: 'rg-id' }, o('div', { class: 'rg-id-top' }, o('b', { class: 'rg-name', text: name }), o('span', { class: 'rg-lvl', text: __rgLevel(w.level) })), __rgBar(w.fill),
       o('p', { class: 'rg-next', text: w.toNext > 0 ? __rgPlaces[w.level][0]() + ' · ' + __rgDays(w.toNext) : T7('Шлях пройдено. Вогонь горить.', 'Путь пройден. Огонь горит.', 'You’ve walked the whole path. The fire burns.', 'Droga przebyta. Ogień płonie.', 'Camino recorrido. El fuego arde.', 'Chemin accompli. Le feu brûle.', 'Der Weg ist geschafft. Das Feuer brennt.') })));
   var qc = o('div', { class: 'card rg-quests' }, o('div', { class: 'rg-h' }, o('h2', { text: T7('Квести дня', 'Квесты дня', 'Today’s quests', 'Questy dnia', 'Misiones de hoy', 'Quêtes du jour', 'Quests des Tages') }), o('span', { class: 'rg-count', text: q.done + ' / 3' })));

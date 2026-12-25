@@ -198,7 +198,7 @@ const loadModel = src => fetch(src).then(x => { if (!x.ok && x.status) throw Err
 const cache = new Map(), live = new Set(); let raf = 0, last = 0;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function paint(v, now) {
-  const w = v.el.clientWidth, h = v.el.clientHeight; if (!w || !h) return; const px = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * px), H = Math.round(h * px), q = still(), o = Object.assign({}, v.o, { t: q ? 1 : now / 1000, still: q }); if (v.cv.width !== W || v.cv.height !== H) { v.cv.width = W; v.cv.height = H; }
+  const w = v.el.clientWidth, h = v.el.clientHeight; if (!w || !h) return; const px = Math.min(devicePixelRatio || 1, [2, 1.5, 1.15][lag.n]), W = Math.round(w * px), H = Math.round(h * px), q = still(), o = Object.assign({}, v.o, { t: q ? 1 : now / 1000, still: q }); if (v.cv.width !== W || v.cv.height !== H) { v.cv.width = W; v.cv.height = H; }
   if (!v.drag) { v.turn += v.speed; v.speed *= .94; if (Math.abs(v.speed) < .002) { v.turn = Math.atan2(Math.sin(v.turn), Math.cos(v.turn)); v.turn += (v.rest - v.turn) * .045; } }
   o.turn = v.turn + (q ? 0 : .05 * Math.sin(now / 2600));
   if (o.walk && !q) { v.ms = (v.ms || 0) + Math.min(70, now - (v.was || now)); v.was = now; const k = v.ms / 2100;   // повільний кадр не проковтує кроки
@@ -208,9 +208,12 @@ function paint(v, now) {
   if (o.shade) { const d = o.shade = Object.assign({}, v.o.shade); if (v.hit && !q) { const T = (now - v.hit.t) / 1000, n = v.hit.n, L = n * .32 + 1; d.fly = []; let hs = 0; for (let i = 0; i < n; i++) { const f = (T - .35 - i * .32) / .7; d.fly.push(f > 0 && f < 1.15 ? Math.min(f, 1.15) : null); const e = f - .95; if (e > 0) hs = Math.max(hs, Math.exp(-e * 5)); } d.h = hs; if (T > L + .3 && !v.hit.told) { v.hit.told = 1; if (v.hit.done) v.hit.done(); } if (v.hit.kill) { d.k = Math.max(0, Math.min(1, (T - L - .3) / 2.4)); o.cheer = d.k > .5; } else if (T > L + 1.4) v.hit = 0; } }
   draw(v.state, o, w, h, px); const c = v.cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(R.r.domElement, 0, 0, W, H, 0, 0, W, H); v.el.classList.add('ready');
 }
+const lag = { n: 0, ms: 33 };   // телефон не встигає — малюємо менш чітко, зате плавно
+function pace(d) { if (d > 400) return; lag.ms += (d - lag.ms) * .04; if (lag.ms > 62 && lag.n < 2) { lag.n++; lag.ms = 33; } }
 function tick(now) {
   raf = 0; live.forEach(v => { if (!v.el.isConnected) live.delete(v); }); if (!live.size) return; raf = requestAnimationFrame(tick);
-  if (document.hidden || now - last < 30) return; last = now; const top = document.querySelector('.modal-overlay'); live.forEach(v => { if (v.seen && !(top && !top.contains(v.el)) && (!still() || v.dirty || v.drag || Math.abs(v.turn - v.rest) > .01)) { v.dirty = 0; paint(v, now); } });
+  let calm = live.size > 0; live.forEach(v => { if (v.seen && !v.o.zen) calm = false; }); if (document.hidden || now - last < (calm ? 47 : 30)) return; if (!still() && !calm) pace(now - last); last = now;   // дихання довге — бережемо батарею
+  const top = document.querySelector('.modal-overlay'); live.forEach(v => { if (v.seen && !(top && !top.contains(v.el)) && (!still() || v.dirty || v.drag || Math.abs(v.turn - v.rest) > .01)) { v.dirty = 0; paint(v, now); } });
 }
 window.RS3D = {
   lose: () => R && R.r.forceContextLoss(),   // для перевірок
