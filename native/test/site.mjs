@@ -18,7 +18,7 @@ async function open({ lang = 'en', sw = 'block', token, api, dark, flat = true, 
   if (flat) await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
   await p.goto(at); await p.waitForSelector('.gate'); return p;
 }
-const pass = async p => { await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create'); await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.waitForSelector('.rg-home'); const s = await p.$('.rg-story .btn.primary'); if (s) { await s.click(); await p.waitForSelector('.modal-overlay', { state: 'detached' }); } };
+const pass = async p => { await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create'); await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.waitForSelector('.rg-home, .rg-film'); await p.waitForTimeout(400); if (await p.$('.rg-skip')) { await p.click('.rg-skip'); await p.waitForSelector('.rg-home'); } };
 const count = p => p.evaluate(async () => (await RSL.client.from('sessions').select('*')).data.length);
 const D = seed().data; for (const t of Object.values(D)) for (const r of t) r.user_id = U;
 while (D.sessions.length < 1500) D.sessions.push({ ...D.sessions[D.sessions.length % 70], id: 1000 + D.sessions.length });   // більше за одну сторінку відповіді

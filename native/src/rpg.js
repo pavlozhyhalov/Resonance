@@ -17,9 +17,9 @@ function __rgClean(h) {
   if (!h || typeof h !== 'object') return null;
   return { skin: __rgInt(h.skin, 4), hair: __rgInt(h.hair, 5), hairC: __rgInt(h.hairC, 5), cloak: __rgInt(h.cloak, 5), beard: !!h.beard, path: __rgInt(h.path, 2), calm: !!h.calm, mute: !!h.mute, amb: !!h.amb, easy: !!h.easy, gear: __rgGearClean(h.gear), pet: h.pet === 0 || h.pet === 1 || h.pet === 2 ? h.pet : null, petWear: __rgWearClean(h.petWear), petName: typeof h.petName === 'string' ? h.petName.slice(0, 20) : '' };
 }
-var __rgPlaceOf = { home: -1, rozvytok: -1, breathing: 1, pattern: 1, antistress: 1, jacobson: 1, grounding: 1, bodyscan: 1, autogenic: 1, water: 1, exercises: 2, exrun: 2, yoga: 2, cardio: 2, strength: 2, tasks: 2, calendar: 3, analytics: 3, daynote: 3, books: 4, languages: 4, craft: 4, gear: -1, pet: -1, shadow: -1, camp: 0, chronicle: 3, lands: -1, finds: -1, games: 0, game: 0, tower: -1, fight: -1, depths: -1, run: -1, tech: -1, daily: -1, forge: -1, branch: 3, xpinfo: 3, skilltree: 3, classtree: 3 };
+var __rgPlaceOf = { home: -1, rozvytok: -1, breathing: 1, pattern: 1, antistress: 1, jacobson: 1, grounding: 1, bodyscan: 1, autogenic: 1, water: 1, exercises: 2, exrun: 2, yoga: 2, cardio: 2, strength: 2, tasks: 2, calendar: 3, analytics: 3, daynote: 3, books: 4, languages: 4, craft: 4, gear: -1, pet: -1, shadow: -1, camp: 0, chronicle: 3, lands: -1, finds: -1, games: 0, game: 0, tower: -1, intro: 16, story: 16, fight: -1, depths: -1, run: -1, tech: -1, daily: -1, forge: -1, branch: 3, xpinfo: 3, skilltree: 3, classtree: 3 };
 function __rgWorld() {   // кожен розділ живе у своїй місцевості: шапка сторінки, а на широкому екрані — увесь фон
-  var r = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', p = __rgPlaceOf[r]; if (p == null) p = 0; if (r === 'land') p = 6 + __rgInt((location.hash.split('id=')[1] || ''), 4); if (p < 0) p = __rgHomeReg(__rg.tier || 0);
+  var r = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', p = __rgPlaceOf[r]; if (p == null) p = 0; if (r === 'land') p = 6 + __rgInt((location.hash.split('id=')[1] || ''), 4); if (r === 'place' || r === 'zone') p = __rgPlaceReg(__rgInt(__rgHash('id'), 19)); if (p < 0) p = __rgHomeReg(__rg.tier || 0);
   var st = document.documentElement.style; if (__rg.on) st.setProperty('--rg-pl', 'url("' + new URL(__rgBg(p), location.href).href + '")'); else st.removeProperty('--rg-pl');
 }
 window.addEventListener('hashchange', __rgWorld);
@@ -245,7 +245,7 @@ async function __rgHome(stat, st, td, rec) {
   stat.after(qc, __rgTowerCard(), __rgSagaCard(w), __rgStatRow(st));
   __rgSeek(q.done);
   if (q.fresh) { scene.classList.add('fresh'); __rgSound(q.done === 3); }
-  if (__rg.intro) { __rg.intro = 0; if (!Object.keys(localStorage).some(function (k) { return /^sb-.*auth-token$/.test(k); })) __rgStory(1); }   // зі старим акаунтом спершу питаємо про перенесення
+  if (__rg.intro) { __rg.intro = 0; if (!Object.keys(localStorage).some(function (k) { return /^sb-.*auth-token$/.test(k); })) C('intro'); }   // зі старим акаунтом спершу питаємо про перенесення
 }
 function __rgStatRow(st) {
   return o('div', { class: 'rg-stats' }, ...__rgStats.map(function (s) {
@@ -280,13 +280,9 @@ function __rgHeroEdit(t) {
 V('hero', { theme: 'cosmic', navKey: 'rozvytok', render: __rgHeroEdit });
 
 /* ---------- карта ---------- */
-function __rgStory(level, next) {
-  var i = level - 1, pic = __rgScene('rg-story-pic', { reg: __rgTier(level), empty: 1, fire: 1 + i % 3, x: 0, py: .84 });
-  var m = $e(o('div', { class: 'rg-story' }, pic, o('h2', { text: __rgPlaces[i][0]() }), o('p', { text: __rgPlaces[i][1]() }), o('button', { class: 'btn primary block', onclick: function () { m.close(); if (next) next(); }, text: T7('Йти далі', 'Идти дальше', 'Walk on', 'Idź dalej', 'Seguir', 'Continuer', 'Weitergehen') })));
-}
 async function __rgMap(t) {
-  var st = await Ts(), w = st.will, cur, X3 = [[24, 78], [66, 50], [34, 22]], wrap = o('div', { class: 'rg-map' });
-  t.append(o('header', { class: 'page-head' }, o('h1', { class: 'page-title', text: T7('Карта шляху', 'Карта пути', 'Map of the journey', 'Mapa drogi', 'Mapa del camino', 'Carte du voyage', 'Karte der Reise') }), o('p', { class: 'page-sub', text: T7('Пройдено днів: ' + w.activeDays, 'Пройдено дней: ' + w.activeDays, 'Days walked: ' + w.activeDays, 'Przebyte dni: ' + w.activeDays, 'Días recorridos: ' + w.activeDays, 'Jours parcourus : ' + w.activeDays, 'Zurückgelegte Tage: ' + w.activeDays) })), wrap);
+  await __rgSync(); var st = await Ts(), w = st.will, cur, X3 = [[24, 78], [66, 50], [34, 22]], wrap = o('div', { class: 'rg-map' });
+  t.append(o('header', { class: 'page-head' }, o('h1', { class: 'page-title', text: T7('Карта шляху', 'Карта пути', 'Map of the journey', 'Mapa drogi', 'Mapa del camino', 'Carte du voyage', 'Karte der Reise') }), o('p', { class: 'page-sub', text: T7('Пройдено днів: ' + w.activeDays, 'Пройдено дней: ' + w.activeDays, 'Days walked: ' + w.activeDays, 'Przebyte dni: ' + w.activeDays, 'Días recorridos: ' + w.activeDays, 'Jours parcourus : ' + w.activeDays, 'Zurückgelegte Tage: ' + w.activeDays) })), o('div', { class: 'card rg-sheet' }, __rgRowBtn(__rg.saga.st ? 'book' : 'fire', __rgStoryWord(), __rgLettersWord() + ': ' + __rgLetterN() + ' / 20', function () { C(__rg.saga.st ? 'story' : 'intro'); })), wrap);
   for (var r = 4; r >= 0; r--) (function (r) {
     var open = w.level > r * 3, sec = o('section', { class: 'rg-region' + (open ? '' : ' locked') }), bg = o('div', { class: 'rg-region-bg' });
     bg.innerHTML = '<svg class="rg-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M' + (r ? 34 : 24) + ' 104 Q' + (r ? 24 : 24) + ' 92 24 78 Q30 58 66 50 Q74 34 34 22 Q30 10 34 -4" vector-effect="non-scaling-stroke"/></svg>';
@@ -294,10 +290,12 @@ async function __rgMap(t) {
     sec.append(bg, o('h2', { class: 'rg-region-t', text: __rgRegions[r]() }));
     X3.forEach(function (p, k) {
       var L = r * 3 + k + 1, state = L < w.level ? 'past' : L === w.level ? 'now' : 'lock';
-      var n = o('button', { class: 'rg-node ' + state + (p[0] > 50 ? ' left' : ''), style: 'left:' + p[0] + '%;top:' + p[1] + '%', onclick: function () { if (state === 'lock') $(__rgDays(gi[L - 1] - w.activeDays)); else __rgStory(L); } },
-        state === 'now' ? __rgFigure(__rg.hero || __rgClean({}), (__rg.hero || {}).path || 0, __rgTier(w.level), 'pin', 74, 96, 'full', __rgGear()) : o('span', { class: 'rg-dot', text: state === 'past' ? '✓' : String(L) }), o('span', { class: 'rg-node-t', text: __rgPlaces[L - 1][0]() }));
+      var n = o('button', { class: 'rg-node ' + state + (p[0] > 50 ? ' left' : ''), style: 'left:' + p[0] + '%;top:' + p[1] + '%', onclick: function () { if (state === 'lock') $(__rgDays(gi[L - 1] - w.activeDays)); else C('place?id=' + (L - 1)); } },
+        state === 'now' ? __rgFigure(__rg.hero || __rgClean({}), (__rg.hero || {}).path || 0, __rgTier(w.level), 'pin', 74, 96, 'full', __rgGear()) : o('span', { class: 'rg-dot', text: __rgLetterHas(L - 1) ? '✓' : String(L) }), o('span', { class: 'rg-node-t' }, __rgPlaces[L - 1][0](), state === 'lock' ? '' : o('small', { text: __rgExCount(L - 1) + ' / 3' })));
       if (state === 'now') cur = n; sec.append(n);
     });
+    var hp = 15 + r, ho = __rgPlaceOpen(hp, w.level), miss = [0, 1, 2].filter(function (k) { return __rgLetterHas(r * 3 + k); }).length;   // приховане місце: відкривають три листи місцевості
+    sec.append(o('button', { class: 'rg-node under ' + (ho ? 'secret' : 'lock secret'), style: 'left:83%;top:80%', onclick: function () { if (ho) C('place?id=' + hp); else $(__rgLettersWord() + ': ' + miss + ' / 3 · ' + __rgRegions[r]()); } }, o('span', { class: 'rg-dot' }, ho && !__rgLetterHas(hp) ? M.compass() : __rgLetterHas(hp) ? '✓' : '?'), o('span', { class: 'rg-node-t' }, ho ? __rgPlaceName(hp) : T7('Приховане', 'Скрытое', 'Hidden', 'Ukryte', 'Oculto', 'Caché', 'Verborgen'), o('small', { text: ho ? __rgExCount(hp) + ' / 3' : miss + ' / 3' }))));
     wrap.append(sec);
   })(r);
   requestAnimationFrame(function () { if (cur && cur.isConnected) window.scrollTo(0, cur.getBoundingClientRect().top + window.scrollY - window.innerHeight * .5); });
@@ -336,6 +334,7 @@ function __rgReward(a, b, x) {
   gain.forEach(function (g) { box.append(o('div', { class: 'rg-gain' }, __rgIcon(g[0].icon), o('span', { class: 'rg-line-t' }, o('b', { text: g[0].name() }), __rgBar(g[2].into, g[0].color)), o('span', { class: 'rg-plus', text: '+' + g[1] }))); });
   up.forEach(function (u) { box.append(o('p', { class: 'rg-up', text: u[0].name() + ' · ' + __rgLevel(u[1]) })); });
   box.append(o('p', { class: 'rg-next', text: b.will.toNext > 0 ? __rgPlaces[b.will.level][0]() + ' · ' + __rgDays(b.will.toNext) : '' }), o('button', { class: 'btn primary block', onclick: function () { m.close(); }, text: T7('Далі', 'Далее', 'Continue', 'Dalej', 'Seguir', 'Continuer', 'Weiter') }));
+  if (lvl) box.append(o('button', { class: 'btn ghost block', onclick: function () { m.close(); C('place?id=' + (b.will.level - 1)); }, text: T7('Дослідити', 'Исследовать', 'Explore', 'Zbadaj', 'Explorar', 'Explorer', 'Erkunden') }));
   var m = $e(box);
 }
 function __rgBanner(s, text) {

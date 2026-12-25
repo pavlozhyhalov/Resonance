@@ -17,7 +17,7 @@ try {
   await p.goto(process.env.LIVE || `http://localhost:${srv.address().port}/`); await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create');
   const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')); console.log('WebGL2:', gl);
   if (gl) await p.waitForSelector('.rg-stage.ready'); await shot('1-create');
-  await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.click('.rg-story .btn.primary');
+  await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.click('.rg-skip'); await p.waitForSelector('.rg-quests');
   await p.evaluate(async t => { await RSL.importData(RSL.readImport(t)); }, JSON.stringify(seed())); await p.reload(); await p.waitForSelector('.rg-quests');
   if (gl) await p.waitForSelector('.rg-home .rg-3d.ready'); ok(true, 'головна з героєм'); await p.waitForTimeout(3000); await shot('2-home');
   for (const [i, r] of ['breathing', 'yoga', 'calendar', 'map'].entries()) { await go(r); await shot(`${i + 3}-${r}`); }
@@ -30,6 +30,8 @@ try {
   await go('tower'); await p.click('.modal-overlay .btn.primary'); if (gl) await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p4-tower'); await p.click('.rg-center .btn.primary'); await p.waitForSelector('.rg-moves'); if (gl) await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p4-fight');
   await p.click('.rg-move.hit'); await p.waitForTimeout(500); await p.locator('.rg-time').dispatchEvent('pointerdown'); await p.waitForFunction(() => { const [a, b] = document.querySelector('.rg-hp.foe small').innerText.split(' / '); return +a < +b; }); await shot('p4-hit'); ok(true, 'удар у бою зменшує сили суперника');
   await p.evaluate(async () => { const s = (await RSL.client.from('settings').select('data').maybeSingle()).data.data; s.saga = { ...s.saga, w: 4 }; await RSL.client.from('settings').upsert({ data: s }, { onConflict: 'user_id' }); await RSL.flush(); }); await go('depths'); await p.click('.rg-sheet .rg-line:enabled'); await p.waitForSelector('.rg-hpc'); await p.waitForTimeout(2500); await shot('p5-room'); await p.click('.rg-sheet .rg-line'); await p.waitForSelector('.rg-moves'); ok(true, 'бій у підземеллі');
+  await go('intro'); await p.waitForSelector('.rg-film-p'); await shot('p6-intro'); await go('place?id=0'); if (gl) await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p6-place'); await go('zone?id=0&z=0'); await p.waitForSelector('.rg-glim');
+  for (let i = 0; i < 3; i++) { const g = p.locator('.rg-glim').nth(i), b = await g.boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); if (i === 0) await shot('p6-lantern'); await p.waitForTimeout(250); } await p.waitForSelector('.rg-fin'); ok(true, 'ліхтар знаходить іскри');
   const mode = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v);
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(true); ok(true, 'назад у гру');
