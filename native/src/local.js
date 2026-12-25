@@ -331,7 +331,7 @@
     state.tables = parsed.tables; state.ids = parsed.ids;
     if (!state.tables.settings.length) state.tables.settings.push({ user_id: UID, data: {}, created_at: now() });
     state.tables.settings[0].data.safety_ack = ack || state.tables.settings[0].data.safety_ack;
-    if (!state.tables.settings[0].data.hero && was.hero) state.tables.settings[0].data.hero = was.hero;   // стара копія без героя — лишається нинішній
+    ['hero', 'saga', 'quest'].forEach(function (k) { if (!state.tables.settings[0].data[k] && was[k]) state.tables.settings[0].data[k] = was[k]; });   // стара копія без гри — лишається нинішня
     var lang = localStorage.getItem('rsrc_lang');
     lsRestore(parsed.local);
     if (lang) localStorage.setItem('rsrc_lang', lang);

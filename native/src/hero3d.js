@@ -157,11 +157,11 @@ function blaze(n, t, x, z) {
 }
 // кадри: scene — та сама камера, що й у фонів (art/places/render.py); решта — окремі портрети
 const FRAMES = { full: [.985, 2.10, .985], card: [.88, 1.92, 1.02], face: [1.50, .78, 1.52], tall: [1.10, 2.42, 1.10], pet: [.35, .88, .42], shade: [1.0, 2.35, 1.05], chip: [1.60, .96, 1.62] };
-const LIGHT = [['#FFEACF', '#C4D4F8'], ['#FFEBD2', '#C6D6FF'], ['#FFF1E2', '#CAD8FF'], ['#FFDCCB', '#CDC6FF'], ['#FFE4BC', '#D8CCF4']], RIM = [['#CFF0D8', '#7FB8D8'], ['#BFE3FF', '#8FB4FF'], ['#CFE4FF', '#9CBcFF'], ['#C8B6FF', '#8F9CFF'], ['#FFE0A0', '#FFC878']];
+const LIGHT = [['#FFEACF', '#C4D4F8'], ['#FFEBD2', '#C6D6FF'], ['#FFF1E2', '#CAD8FF'], ['#FFDCCB', '#CDC6FF'], ['#FFE4BC', '#D8CCF4'], ['#FFEACF', '#C4D4F8']], RIM = [['#CFF0D8', '#7FB8D8'], ['#BFE3FF', '#8FB4FF'], ['#CFE4FF', '#9CBcFF'], ['#C8B6FF', '#8F9CFF'], ['#FFE0A0', '#FFC878'], ['#CFF0D8', '#7FB8D8']];
 function draw(s, o, w, h, px) {
   if (setup().lost) { const old = R.r; R = null; setup(); if (model.saga) addSaga(model.saga); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
   const { r, sc, spin, head, eyes, sh, key, rim, floor } = R, cam = R.cam || (R.cam = new PerspectiveCamera(24, 1, .1, 30)), t = o.t || 0, reg = o.reg || 0, n = o.dark ? 1 : 0, scene = o.frame === 'scene';
-  dress(s); beasts(s, o, t); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, .42);
+  dress(s); beasts(s, o, t); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, o.fz == null ? .42 : o.fz);
   sc.environmentIntensity = [.66, .46][n]; key.intensity = [2.9, 2.1][n]; key.color.set(LIGHT[reg][n]); rim.color.set(RIM[reg][n]); rim.intensity = [2.4, 3][n]; key.position.x = -1.7 + (o.x || 0); key.target.position.x = o.x || 0;
   head.rotation.set(.018 * Math.sin(t * .75), .012 * Math.sin(t * .6 + 1), .075 * Math.sin(t * .42)); const b = (t + 1.7) % 4.3; eyes.scale.z = o.still ? 1 : b < .16 ? Math.max(.08, Math.abs(b - .08) / .08) : 1; if (s.tier >= 3) sparkle(t); R.sparks.visible = R.sparks.visible && !o.empty; R.sparks.position.x = o.x || 0;
   if (scene) { const [W, H, ox, oy] = o.crop(w, h); cam.fov = 30; cam.aspect = W / H; cam.position.set(0, 1.3, 5); cam.lookAt(0, 1.04, 0); cam.setViewOffset(W, H, ox, oy, w, h); }
@@ -174,7 +174,7 @@ function item(i, w, h) {
   const { r, sc, spin, body, head, P } = R, off = [], bb = new Box3(); draw({ look: { skin: 0, hair: 0, hairC: 0, cloak: 0 }, path: 0, tier: 0, gear: [i, i, i, -1] }, { frame: 'full', still: 1, turn: 0, wind: 0, t: 0 }, w, h, 2); const cam = R.cam;
   const own = new Set(Object.keys(P).filter(n => n.startsWith('g' + i + '.')).map(n => P[n])); [body, head].forEach(g => g.children.forEach(m => { if (m.isMesh && !own.has(m)) { off.push([m, m.visible]); m.visible = false; } }));
   const sh = R.sh.visible, ey = R.eyes.visible, sp = R.sparks.visible; R.sh.visible = R.eyes.visible = R.sparks.visible = false; spin.rotation.y = i === 1 ? 2.6 : i === 9 ? 3.14 : i === 3 ? -.25 : .35; spin.rotation.z = i === 3 || i === 4 || i === 7 ? -.75 : 0; sc.updateMatrixWorld(true);
-  own.forEach(m => bb.expandByObject(m, true)); const c = bb.getCenter(new Vector3()), z = bb.getSize(new Vector3()), H = Math.max(z.y, z.x / (w / h)) * 1.16; cam.clearViewOffset(); cam.fov = 24; cam.aspect = w / h; cam.position.set(c.x, c.y + H * .25, c.z + H / 2 / Math.tan(12 * Math.PI / 180) + z.z / 2); cam.lookAt(c); cam.updateProjectionMatrix(); r.render(sc, cam);
+  own.forEach(m => bb.expandByObject(m, true)); const c = bb.getCenter(new Vector3()), z = bb.getSize(new Vector3()), H = Math.max(z.y, z.x / (w / h)) * 1.16; cam.clearViewOffset(); cam.fov = 24; cam.aspect = w / h; cam.position.set(c.x, c.y + H * (i ? .25 : 1.7), c.z + H / 2 / Math.tan(12 * Math.PI / 180) + z.z / 2); cam.lookAt(c); cam.updateProjectionMatrix(); r.render(sc, cam);
   off.forEach(([m, v]) => { m.visible = v; }); R.sh.visible = sh; R.eyes.visible = ey; R.sparks.visible = sp; spin.rotation.z = 0;
 }
 const loadModel = src => fetch(src).then(x => { if (!x.ok && x.status) throw Error('hero ' + x.status); return x.arrayBuffer(); }).then(b => {
@@ -193,6 +193,7 @@ function paint(v, now) {
   o.turn = v.turn + (q ? 0 : .05 * Math.sin(now / 2600));
   if (o.walk && !q) { v.ms = (v.ms || 0) + Math.min(70, now - (v.was || now)); v.was = now; const k = v.ms / 2100;   // повільний кадр не проковтує кроки
     if (k < 1) { const e = 1 - Math.pow(1 - k, 1.6), a = Math.min(1, (1 - k) * 4), p = k * 21; o.x = o.x - 1.75 * (1 - e); o.step = .55 * a * Math.sin(p); o.y = .028 * a * Math.abs(Math.cos(p)); o.turn = v.rest + 1.15 * a; } else v.o.walk = 0; }
+  if (v.joy) { if (now - v.joy < 1800) o.cheer = 1; else v.joy = 0; }
   if (o.shade) { const d = o.shade = Object.assign({}, v.o.shade); if (v.hit && !q) { const T = (now - v.hit.t) / 1000, n = v.hit.n, L = n * .32 + 1; d.fly = []; let hs = 0; for (let i = 0; i < n; i++) { const f = (T - .35 - i * .32) / .7; d.fly.push(f > 0 && f < 1.15 ? Math.min(f, 1.15) : null); const e = f - .95; if (e > 0) hs = Math.max(hs, Math.exp(-e * 5)); } d.h = hs; if (T > L + .3 && !v.hit.told) { v.hit.told = 1; if (v.hit.done) v.hit.done(); } if (v.hit.kill) { d.k = Math.max(0, Math.min(1, (T - L - .3) / 2.4)); o.cheer = d.k > .5; } else if (T > L + 1.4) v.hit = 0; } }
   draw(v.state, o, w, h, px); const c = v.cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(R.r.domElement, 0, 0, W, H, 0, 0, W, H); v.el.classList.add('ready');
 }
@@ -210,7 +211,7 @@ window.RS3D = {
     if (v.o.spin) { let x = 0; cv.style.touchAction = 'pan-y'; cv.onpointerdown = e => { v.drag = 1; x = e.clientX; v.speed = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) { } }; cv.onpointermove = e => { if (!v.drag) return; const d = (e.clientX - x) * .012; x = e.clientX; v.turn += d; v.speed = d; }; cv.onpointerup = cv.onpointercancel = () => { v.drag = 0; }; }
     if (window.IntersectionObserver) new IntersectionObserver(e => { v.seen = e[e.length - 1].isIntersecting; }).observe(el);
     live.add(v); if (el.isConnected) paint(v, performance.now()); if (!raf) raf = requestAnimationFrame(tick);
-    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, strike(n, kill, done) { if (still()) { if (kill) v.o.shade.k = 1; v.dirty = 1; if (done) done(); } else v.hit = { t: performance.now(), n: Math.min(5, n), kill, done }; }, view: v };
+    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, cheer() { if (!still()) v.joy = performance.now(); }, strike(n, kill, done) { if (still()) { if (kill) v.o.shade.k = 1; v.dirty = 1; if (done) done(); } else v.hit = { t: performance.now(), n: Math.min(5, n), kill, done }; }, view: v };
   },
   shot(state, w, h, frame, o) {
     const k = JSON.stringify([state, w, h, frame, o]); if (cache.has(k)) return cache.get(k); draw(state, Object.assign({ frame, still: 1, turn: .32, wind: 0, t: 0 }, o), w, h, 2);
