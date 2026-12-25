@@ -1,0 +1,29 @@
+// Сайт на рушії Safari (WebKit): тривимірний герой, перемикач вигляду, збереження після перезапуску. Знімки — у test/webkit/
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
+import { seed } from './data.mjs';
+const { webkit, devices } = createRequire(import.meta.url)('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url)), www = path.join(here, '../..'), out = path.join(here, 'webkit'); fs.mkdirSync(out, { recursive: true });
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+const srv = http.createServer((q, r) => {
+  const f = path.join(www, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(www) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+}).listen(0); await new Promise(r => srv.once('listening', r));
+let bad = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) bad++; };
+const b = await webkit.launch(), c = await b.newContext({ ...devices['iPhone 14'], locale: 'uk-UA' }), p = await c.newPage(), errs = [];
+p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(60000);
+const shot = n => p.screenshot({ path: path.join(out, n + '.png') }), go = async r => { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(1500); };
+try {
+  await p.goto(`http://localhost:${srv.address().port}/`); await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create');
+  const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')); console.log('WebGL2:', gl);
+  if (gl) await p.waitForSelector('.rg-stage.ready'); await shot('1-create');
+  await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.click('.rg-story .btn.primary');
+  await p.evaluate(async t => { await RSL.importData(RSL.readImport(t)); }, JSON.stringify(seed())); await p.reload(); await p.waitForSelector('.rg-quests');
+  if (gl) await p.waitForSelector('.rg-home .rg-3d.ready'); ok(true, 'головна з героєм'); await p.waitForTimeout(3000); await shot('2-home');
+  for (const [i, r] of ['breathing', 'yoga', 'calendar', 'map'].entries()) { await go(r); await shot(`${i + 3}-${r}`); }
+  await go('breathing'); ok(/\/3d\/1[dn]\.webp/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.page-head')).backgroundImage)), 'шапка розділу');
+  const mode = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v);
+  await p.click('.topbar .rg-switch'); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
+  await p.click('.topbar .rg-switch'); await mode(true); ok(true, 'назад у гру');
+} catch (e) { ok(false, String(e.stack).slice(0, 700)); await shot('fail').catch(() => {}); }
+ok(!errs.length, 'без помилок: ' + errs); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
