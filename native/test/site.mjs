@@ -8,16 +8,16 @@ const missing = [];
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { missing.push(q.url); r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
 await new Promise(r => srv.once('listening', r)); const base = `http://localhost:${srv.address().port}/`;
 let bad = 0, good = 0; const ok = (c, m) => { if (c) good++; else { bad++; console.log('✗ ' + m); } };
-const b = await pw.chromium.launch(), KEY = 'sb-xnfkuflpsbroxzpltvqq-auth-token', U = '00000000-0000-4000-8000-000000000001';
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), KEY = 'sb-xnfkuflpsbroxzpltvqq-auth-token', U = '00000000-0000-4000-8000-000000000001';
 async function open({ lang = 'en', sw = 'block', token, api, dark } = {}) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: lang, serviceWorkers: sw, colorScheme: dark ? 'dark' : 'light' }); const p = await ctx.newPage(); p.ext = []; p.errs = [];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: lang, serviceWorkers: sw, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' }); const p = await ctx.newPage(); p.ext = []; p.errs = [];
   p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => m.type() === 'error' && p.errs.push(m.text()));
   p.on('request', r => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) p.ext.push(r.method() + ' ' + r.url()); });
   await ctx.route('https://*.supabase.co/**', r => api ? api(r) : r.abort());
   if (token) await p.addInitScript(([k, t]) => { if (!localStorage.getItem('__t')) { localStorage.setItem('__t', '1'); localStorage.setItem(k, JSON.stringify(t)); } }, [KEY, token]);
   await p.goto(base); await p.waitForSelector('.gate'); return p;
 }
-const pass = async p => { await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.topbar'); };
+const pass = async p => { await p.click('.gate-check'); await p.click('.gate .btn.primary'); await p.waitForSelector('.rg-create'); await p.click('.rg-create .btn.primary'); await p.click('.rg-create .btn.primary'); await p.waitForSelector('.rg-home'); const s = await p.$('.rg-story .btn.primary'); if (s) { await s.click(); await p.waitForSelector('.modal-overlay', { state: 'detached' }); } };
 const count = p => p.evaluate(async () => (await RSL.client.from('sessions').select('*')).data.length);
 const D = seed().data; for (const t of Object.values(D)) for (const r of t) r.user_id = U;
 while (D.sessions.length < 1500) D.sessions.push({ ...D.sessions[D.sessions.length % 70], id: 1000 + D.sessions.length });   // більше за одну сторінку відповіді
@@ -34,8 +34,8 @@ const token = { access_token: 'old', refresh_token: 'r1', expires_at: 1, user: {
 const jobs = [
   async () => {   // новий відвідувач + офлайн
     const p = await open({ sw: 'allow' }); await pass(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(700); ok(!await p.$('.modal-overlay'), 'новому не пропонує перенесення');
-    await p.evaluate(async () => { await RSL.client.from('books').insert({ title: 'Walden' }); await RSL.flush(); }); await p.reload(); await p.waitForSelector('.topbar'); await p.waitForTimeout(400);
-    await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.topbar', { timeout: 8000 }); ok(!await p.$('.gate') && await p.evaluate(async () => (await RSL.client.from('books').select('*')).data.length) === 1, 'офлайн: сайт відкривається, записи на місці');
+    await p.evaluate(async () => { await RSL.client.from('books').insert({ title: 'Walden' }); await RSL.flush(); }); await p.reload(); await p.waitForSelector('.rg-scene.ready', { timeout: 25000 }); await p.waitForTimeout(600);
+    await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.topbar', { timeout: 8000 }); ok(!await p.$('.gate') && await p.evaluate(async () => (await RSL.client.from('books').select('*')).data.length) === 1, 'офлайн: сайт відкривається, записи на місці'); await p.waitForSelector('.rg-scene.ready', { timeout: 25000 }).then(() => ok(true), () => ok(false, 'офлайн: герой на місці'));
     ok(!p.ext.length, 'зовнішні запити: ' + p.ext); await p.context().close();
   },
   async () => {   // перенесення з простроченим токеном
@@ -51,7 +51,7 @@ const jobs = [
   },
   ...['uk', 'ru', 'en', 'pl', 'es', 'fr', 'de'].map(lang => async () => {
     const p = await open({ lang, token, api: server(), dark: lang === 'en' }); await pass(p); await p.waitForSelector('.modal-overlay'); let t = await p.innerText('.modal-overlay'); if (process.argv.includes('--shots') && lang === 'uk') await p.screenshot({ path: path.join(here, 'shots/site-move.png') }); await p.click('.modal-actions .btn.ghost');
-    for (const r of ['settings', 'privacy', 'support', 'home']) { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(350); t += await p.innerText('#view'); if (r === 'settings') ok(!await p.$('.switch'), lang + ': нагадувань на сайті немає'); if (process.argv.includes('--shots') && ['uk', 'en'].includes(lang)) await p.screenshot({ path: path.join(here, `shots/site-${lang}-${r}.png`), fullPage: true }); }
+    for (const r of ['settings', 'privacy', 'support', 'home']) { await p.evaluate(r => { location.hash = '#/' + r; }, r); await p.waitForTimeout(350); t += await p.innerText('#view'); if (r === 'settings') ok(await p.$$eval('.switch', l => l.length) === 2, lang + ': нагадувань на сайті немає'); if (process.argv.includes('--shots') && ['uk', 'en'].includes(lang)) await p.screenshot({ path: path.join(here, `shots/site-${lang}-${r}.png`), fullPage: true }); }
     ok(!/iPhone|undefined|\[object/.test(t), lang + ': зайве ' + (t.match(/.{20}(iPhone|undefined|\[object).{20}/) || [])[0]); for (const f of forbidden) if (!f.test('account')) ok(!f.test(t), lang + ': заборонене ' + f);
     if (!['uk', 'ru'].includes(lang)) { const c = t.replace(/Українська|Русский/g, '').match(/[^\n]*[а-яіїєґ][^\n]*/i); ok(!c, `${lang}: не перекладено «${c && c[0]}»`); }
     ok(!p.ext.length, lang + ': запити без згоди'); ok(!p.errs.length, lang + ': ' + p.errs); await p.context().close();

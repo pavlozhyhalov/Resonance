@@ -4,3 +4,4 @@ store/listing.json
 store/shots
 test/shots/
 www/
+__pycache__/

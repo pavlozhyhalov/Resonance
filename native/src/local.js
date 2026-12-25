@@ -327,10 +327,11 @@
     return { tables: tables, ids: ids, local: d.local && typeof d.local === 'object' ? d.local : {} };
   }
   function importData(parsed) {
-    var ack = (table('settings')[0] || { data: {} }).data.safety_ack;
+    var was = (table('settings')[0] || { data: {} }).data, ack = was.safety_ack;
     state.tables = parsed.tables; state.ids = parsed.ids;
     if (!state.tables.settings.length) state.tables.settings.push({ user_id: UID, data: {}, created_at: now() });
     state.tables.settings[0].data.safety_ack = ack || state.tables.settings[0].data.safety_ack;
+    if (!state.tables.settings[0].data.hero && was.hero) state.tables.settings[0].data.hero = was.hero;   // стара копія без героя — лишається нинішній
     var lang = localStorage.getItem('rsrc_lang');
     lsRestore(parsed.local);
     if (lang) localStorage.setItem('rsrc_lang', lang);

@@ -43,7 +43,7 @@ for (const patch of patches) {
 }
 if (errors.length) fail();
 
-const over = read(path.join(here, 'src/overrides.js')).replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
+const over = ['overrides.js', 'rpg-art.js', 'rpg.js'].map(f => read(path.join(here, 'src', f))).join('\n').replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
 const parse = (code, type = 'script') => acorn.parse(code, { ecmaVersion: 'latest', sourceType: type });
 const iife = parse(src).body[0].expression.callee.body.body;
 const overAst = parse(over).body;
@@ -100,6 +100,13 @@ fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 const cp = (a, b = a) => fs.cpSync(path.join(web, a), path.join(www, b), { recursive: true });
 for (const d of ['css', 'fonts', 'audio']) cp(d);
+fs.cpSync(path.join(here, 'src/fonts'), path.join(www, 'fonts'), { recursive: true });
+// тривимірний герой: three.js і модель; адреса з хешем вмісту, щоб після оновлення не вантажити те саме
+fs.mkdirSync(path.join(www, '3d'));
+await esbuild.build({ entryPoints: [path.join(here, 'src/hero3d.js')], bundle: true, minify: true, format: 'iife', target: 'safari15', legalComments: 'none', banner: { js: '/* three.js © 2010-2026 three.js authors, MIT */' }, outfile: path.join(www, '3d/hero.js'), logLevel: 'warning' });
+fs.copyFileSync(path.join(here, 'src/hero.bin'), path.join(www, '3d/hero.bin')); fs.cpSync(path.join(here, 'src/places'), path.join(www, '3d'), { recursive: true });
+const h3 = createHash('sha256'); for (const f of fs.readdirSync(path.join(www, '3d')).sort()) h3.update(fs.readFileSync(path.join(www, '3d', f)));
+const v3 = h3.digest('hex').slice(0, 10);
 fs.mkdirSync(path.join(www, 'icons'));
 cp('icons/logo.png');
 fs.mkdirSync(path.join(www, 'icons/poses'));
@@ -116,7 +123,7 @@ for (const lang of ['ru', 'en', 'pl', 'es', 'fr', 'de']) {
 }
 const pats = patterns.concat(JSON.parse(read(path.join(web, 'i18n/patterns.json'))).filter(p => !forbidden.some(f => f.test(JSON.stringify(p)))));
 fs.writeFileSync(path.join(www, 'i18n/patterns.json'), JSON.stringify(pats));
-fs.writeFileSync(path.join(www, 'app.js'), app);
+fs.writeFileSync(path.join(www, 'app.js'), app.replaceAll('__3D_V__', v3));
 fs.copyFileSync(path.join(here, 'src/index.html'), path.join(www, 'index.html'));
 const mini = async (file, loader) => (await esbuild.transform(read(file), { loader, minify: true, charset: 'utf8', target: 'safari15', legalComments: 'none' })).code;
 fs.writeFileSync(path.join(www, 'local.js'), await mini(path.join(here, 'src/local.js'), 'js'));
@@ -136,7 +143,7 @@ console.log(`www зібрано: app.js ${(app.length / 1024).toFixed(0)} КБ (
 
 /* ---------- сайт youresonance.com: та сама збірка + src/site (перенесення старого акаунта, офлайн-робота) ---------- */
 function site() {
-  const names = ['app.js', 'local.js', 'native.css', 'css', 'fonts', 'audio', 'icons', 'i18n'], S = path.join(here, 'src/site');
+  const names = ['app.js', 'local.js', 'native.css', '3d', 'css', 'fonts', 'audio', 'icons', 'i18n'], S = path.join(here, 'src/site');
   for (const n of [...names, 'site.js', 'index.html', 'sw.js', 'manifest.webmanifest']) fs.rmSync(path.join(root, n), { recursive: true, force: true });
   for (const n of names) fs.cpSync(path.join(www, n), path.join(root, n), { recursive: true });
   fs.cpSync(path.join(S, 'icons'), path.join(root, 'icons'), { recursive: true });

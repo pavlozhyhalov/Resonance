@@ -14,10 +14,11 @@ var __rsAuthSub = null;
 async function Os() {
   RSL.text.reminder = function () { return T7('Сьогодні практики ще не було. Кілька хвилин — і день зараховано.', 'Сегодня практики ещё не было. Несколько минут — и день засчитан.', 'No practice yet today. A few minutes and the day counts.', 'Dziś jeszcze nie było praktyki. Kilka minut i dzień zaliczony.', 'Hoy aún no has practicado. Unos minutos y el día cuenta.', 'Pas encore de pratique aujourd’hui. Quelques minutes et la journée compte.', 'Heute noch keine Übung. Ein paar Minuten, und der Tag zählt.'); };
   window.addEventListener('rsl-save-error', function () { $(T7('Не вдалося зберегти на пристрій. Перевір вільне місце.', 'Не удалось сохранить на устройство. Проверь свободное место.', 'Couldn’t save to the device. Check your free storage.', 'Nie udało się zapisać na urządzeniu. Sprawdź wolne miejsce.', 'No se pudo guardar en el dispositivo. Comprueba el espacio libre.', 'Enregistrement impossible sur l’appareil. Vérifie l’espace libre.', 'Speichern auf dem Gerät fehlgeschlagen. Prüfe den freien Speicher.'), 'err'); });
-  await __rsGate();
+  await __rsGate(); await __rgLoad();
   Zl(); Ir();
 }
 function Zl() {
+  Ut.forEach(function (x) { if (x.route === 'rozvytok') { x.label = __rg.on ? 'Герой' : 'Розвиток'; x.icon = __rg.on ? 'user' : 'dev'; } });
   var app = document.getElementById('app'); app.innerHTML = '';
   var bar = o('div', { class: 'topbar' },
     o('div', { class: 'topbar-left' },
@@ -63,12 +64,12 @@ function __rsSafetyList() {
 }
 
 /* ---------- меню ---------- */
-var Ut = [{ route: 'home', label: 'Головна', icon: 'home' }, { route: 'rozvytok', label: 'Розвиток', icon: 'dev' }, { route: 'breathing', label: 'Дихання', icon: 'breath' }, { route: 'exercises', label: 'Статичні', icon: 'exercise' }, { route: 'cardio', label: 'Кардіо', icon: 'cardio' }, { route: 'strength', label: 'Силові', icon: 'strength' }, { route: 'antistress', label: 'Релаксація', icon: 'antistress' }, { route: 'books', label: 'Книги', icon: 'book' }, { route: 'languages', label: 'Мови', icon: 'lang' }, { route: 'craft', label: 'Ремесло', icon: 'craft' }, { route: 'calendar', label: 'Календар', icon: 'calendar' }, { route: 'habits', label: 'Звички', icon: 'habit' }, { route: 'tasks', label: 'Цілі', icon: 'tasks' }, { route: 'water', label: 'Гідратація', icon: 'water' }];
+var Ut = [{ route: 'home', label: 'Головна', icon: 'home' }, { route: 'rozvytok', label: __rg.on ? 'Герой' : 'Розвиток', icon: 'dev' }, { route: 'breathing', label: 'Дихання', icon: 'breath' }, { route: 'exercises', label: 'Статичні', icon: 'exercise' }, { route: 'cardio', label: 'Кардіо', icon: 'cardio' }, { route: 'strength', label: 'Силові', icon: 'strength' }, { route: 'antistress', label: 'Релаксація', icon: 'antistress' }, { route: 'books', label: 'Книги', icon: 'book' }, { route: 'languages', label: 'Мови', icon: 'lang' }, { route: 'craft', label: 'Ремесло', icon: 'craft' }, { route: 'calendar', label: 'Календар', icon: 'calendar' }, { route: 'habits', label: 'Звички', icon: 'habit' }, { route: 'tasks', label: 'Цілі', icon: 'tasks' }, { route: 'water', label: 'Гідратація', icon: 'water' }];
 var yr = ['home', 'breathing', 'habits', 'rozvytok', 'calendar', 'tasks'];
 function __rsDrawerBuild(app) {
   var nk = document.body.dataset.navkey || '';
   var items = [{ route: 'home', label: 'Головна', icon: 'home' }, { divider: 1 },
-    { route: 'rozvytok', label: 'Розвиток', icon: 'dev' }, { route: 'profile', label: 'Персонаж', icon: 'user' }, { divider: 1 },
+    { route: 'rozvytok', label: __rg.on ? 'Герой' : 'Розвиток', icon: 'dev' }, ...(__rg.on ? [{ route: 'map', label: 'Карта шляху', icon: 'compass' }] : []), { route: 'profile', label: 'Профіль', icon: 'user' }, { divider: 1 },
     { label: 'Саморозвиток', icon: 'practices', children: [
       { route: 'breathing', label: 'Дихання', icon: 'breath' }, { route: 'antistress', label: 'Релаксація', icon: 'antistress' },
       { label: 'Вправи', icon: 'fitness', children: [{ route: 'exercises', label: 'Статичні', icon: 'exercise' }, { route: 'yoga', label: __rsT(__RS_EXX.yoga.t), icon: 'yoga' }, { route: 'cardio', label: 'Кардіо', icon: 'cardio' }, { route: 'strength', label: 'Силові', icon: 'strength' }] },
@@ -157,15 +158,32 @@ function __rsMusicRow() { return o('div', { hidden: true }); }
 function __rsYogaPage(t) { return __rsExManual(t, 'yoga', __rsExDef('yoga'), __rsExGrp('yoga')); }
 
 /* ---------- розвиток: чотири навички, віхи — за кількість занять, а не за рекорди затримки ---------- */
-var Es = [{ id: 'breath', name: 'Дихання', sector: 'body', color: '#E8835A' }, { id: 'exercise', name: 'Вправи', sector: 'body', color: '#4E9D5C' }, { id: 'calm', name: 'Спокій', sector: 'mind', color: '#5FD0C4' }, { id: 'knowledge', name: 'Знання', sector: 'mind', color: '#5C86C9' }];
-var kl = { wimhof: { breath: .6, calm: .4 }, exercise: { exercise: 1 }, frequency: { calm: 1 }, meditation: { calm: 1 }, book: { knowledge: 1 }, lang: { knowledge: 1 }, craft: { knowledge: 1 } };
-var yi = [{ act: 'Дихання', segs: [['Дихання', 60, '#E8835A'], ['Спокій', 40, '#5FD0C4']] }, { act: 'Релаксація', segs: [['Спокій', 100, '#5FD0C4']] }, { act: 'Вправи', segs: [['Вправи', 100, '#4E9D5C']] }, { act: 'Знання', segs: [['Знання', 100, '#5C86C9']] }];
+var Es = [{ id: 'exercise', name: 'Сила', sector: 'body', color: '#E8835A' }, { id: 'calm', name: 'Спокій', sector: 'mind', color: '#5FD0C4' }, { id: 'knowledge', name: 'Мудрість', sector: 'mind', color: '#6F97D8' }, { id: 'craft', name: 'Майстерність', sector: 'mind', color: '#D9A441' }];
+var kl = { wimhof: { calm: 1 }, exercise: { exercise: 1 }, frequency: { calm: 1 }, meditation: { calm: 1 }, book: { knowledge: 1 }, lang: { knowledge: 1 }, craft: { craft: 1 }, write: { craft: 1 } };
+var yi = [{ act: 'Вправи', segs: [['Сила', 100, '#E8835A']] }, { act: 'Дихання', segs: [['Спокій', 100, '#5FD0C4']] }, { act: 'Релаксація', segs: [['Спокій', 100, '#5FD0C4']] }, { act: 'Книги', segs: [['Мудрість', 100, '#6F97D8']] }, { act: 'Мови', segs: [['Мудрість', 100, '#6F97D8']] }, { act: 'Ремесло', segs: [['Майстерність', 100, '#D9A441']] }];
+// пороги: очки характеристик і дні практики для рівнів 1…15 (не вищі за старі, тож ніхто не втрачає рівень)
+var Dt = [0, 30, 90, 180, 320, 520, 800, 1200, 1800, 2700, 4000, 6000, 9000, 13500, 20000];
+var gi = [0, 3, 8, 16, 30, 50, 80, 120, 170, 240, 330, 450, 600, 800, 1095];
 var jl = {
-  breath: T7('дихальні практики (60 %; решта 40 % — у Спокій)', 'дыхательные практики (60 %; остальные 40 % — в Спокойствие)', 'breathing practices (60%; the other 40% goes to Calm)', 'praktyki oddechowe (60%; pozostałe 40% do Spokoju)', 'prácticas de respiración (60 %; el otro 40 % va a Calma)', 'exercices de respiration (60 % ; les 40 % restants vont au Calme)', 'Atemübungen (60 %; die übrigen 40 % fließen in Ruhe)'),
   exercise: T7('статичні вправи, йога, кардіо, силові', 'статические упражнения, йога, кардио, силовые', 'static holds, yoga, cardio, strength', 'ćwiczenia statyczne, joga, cardio, siłowe', 'ejercicios estáticos, yoga, cardio, fuerza', 'exercices statiques, yoga, cardio, renforcement', 'statische Übungen, Yoga, Cardio, Kraft'),
-  calm: T7('релаксація та частина дихальних практик', 'релаксация и часть дыхательных практик', 'relaxation and part of your breathing practice', 'relaksacja i część praktyk oddechowych', 'relajación y parte de la respiración', 'relaxation et une partie de la respiration', 'Entspannung und ein Teil der Atemübungen'),
-  knowledge: T7('книги, мови, ремесло', 'книги, языки, ремесло', 'books, languages, craft', 'książki, języki, rzemiosło', 'libros, idiomas, oficio', 'livres, langues, savoir-faire', 'Bücher, Sprachen, Handwerk')
+  calm: T7('дихання й релаксація', 'дыхание и релаксация', 'breathing and relaxation', 'oddech i relaksacja', 'respiración y relajación', 'respiration et relaxation', 'Atmung und Entspannung'),
+  knowledge: T7('книги й мови', 'книги и языки', 'books and languages', 'książki i języki', 'libros e idiomas', 'livres et langues', 'Bücher und Sprachen'),
+  craft: T7('ремесло й власне письмо', 'ремесло и собственные тексты', 'craft and your own writing', 'rzemiosło i własne pisanie', 'oficio y escritura propia', 'savoir-faire et écriture personnelle', 'Handwerk und eigenes Schreiben')
 };
+// 1 хв = 1 очко; для вправ і дихання — денна межа, без множника за серію (пропуск дня нічого не забирає)
+async function Ts() {
+  var got = await Promise.all([K.list({}).catch(function () { return []; }), Se.list().catch(function () { return []; }), Y.get().catch(function () { return {}; })]);
+  var z = function () { return { min: 0, best: 0, sessions: 0, booksRead: 0 }; }, xp = { exercise: 0, calm: 0, knowledge: 0, craft: 0 }, n = { breath: z(), cold: z(), exercise: z(), calm: z(), knowledge: z(), craft: z() }, days = {};
+  got[0].forEach(function (d) {
+    var m = (d.duration_seconds || 0) / 60, id = kl[d.type] && Object.keys(kl[d.type])[0];
+    if (!id) return;
+    if (__rgCap[id]) { var k = id + X(new Date(d.started_at)), was = days[k] || 0; days[k] = was + m; xp[id] += Math.max(0, Math.min(__rgCap[id], was + m) - Math.min(__rgCap[id], was)); } else xp[id] += m;
+    n[id].min += m; n[id].sessions++; if (id === 'exercise') n[id].best = Math.max(n[id].best, d.duration_seconds || 0);
+  });
+  got[1].forEach(function (b) { if (b.status === 'read') n.knowledge.booksRead++; });
+  var br = Es.map(function (e) { return Object.assign({}, e, { xpVal: Math.round(xp[e.id]) }, xl(xp[e.id], e.sector)); }), run = Tl(got[0]), avg = function (k) { return mi(br.filter(function (x) { return x.sector === k; }).map(function (x) { return x.level; })); };
+  return { branches: br, will: Object.assign(Sl(run.activeDays), run), stat: n, persona: got[2].persona || null, cls: Al(avg('body'), avg('mind')), bodyAvg: avg('body'), mindAvg: avg('mind') };
+}
 function Ll(id, s) {
   var ses = function (n) { return [T7(n + ' занять', n + ' занятий', n + ' sessions', 'Sesje: ' + n, n + ' sesiones', n + ' séances', n + ' Einheiten'), s.sessions >= n]; };
   var hrs = function (h) { return [T7(h + ' год сумарно', h + ' ч суммарно', h + ' h in total', h + ' godz. łącznie', h + ' h en total', h + ' h au total', h + ' Std. insgesamt'), s.min >= h * 60]; };

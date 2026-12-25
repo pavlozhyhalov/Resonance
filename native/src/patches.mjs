@@ -21,6 +21,19 @@ export const patches = [
   [`__arow.append(__pbtn,o("button",{class:"btn ghost",onclick:function(){var _f=document.querySelector(".assistant-fab");if(_f)_f.click()},text:"Запитати ›"}));`, `__arow.append(__pbtn);`],
   { cut: [`(function(){\n      function __reveal()`, `\n    rate.style.display="";`] },
 
+  // гра (src/rpg.js): головна й «Розвиток» мають два вигляди
+  [`    stat.append(o("button",{class:"hero-idbtn"`, `    if(__rg.on&&st){asst.style.display="none";await __rgHome(stat,st,todaySess||[],(rates||[]).find(function(R){return R.day===X()})||null)}else{\n    stat.append(o("button",{class:"hero-idbtn"`],
+  [`    var __practicedEver=(st&&st.stat)?`, `    }var __practicedEver=(st&&st.stat)?`],
+  [`try{if(!window.__rsDemo&&!localStorage.getItem("rs_onb_hidden"))`, `try{if(!__rg.on&&!localStorage.getItem("rs_onb_hidden"))`],
+  [`try{if(!window.__rsDemo&&st&&st.will){var __cl`, `try{if(!__rg.on&&st&&st.will){var __cl`],
+  [`function __rsCheckLevelUp(ctx){try{`, `function __rsCheckLevelUp(ctx){if(__rg.on)return;try{`],
+  [`async function bi(t){`, `async function bi(t){if(__rg.on)return __rgHeroPage(t);`],
+  [`,o("div",{class:"will-mult"},o("b",{text:"×"+d.mult.toFixed(2)}),o("span",{text:"до XP за серію"}))`, ``],
+  [` активних днів \${d.activeDays}. Підсилює весь XP.`, ` активних днів \${d.activeDays}.`],
+  [`,g+='<path d="M151 139 l-7 9 h4.5 l-1 7 7-9 h-4.5 z" style="fill:var(--accent)" opacity="0.9"/>',g+=\`<text x="150" y="167" style="fill:var(--accent)" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">×\${t.will.mult.toFixed(2)}</text>\``, `,g+=\`<text x="150" y="159" style="fill:var(--accent)" font-size="24" font-weight="800" text-anchor="middle">\${t.will.level}</text>\``],
+  [`Кожна практика розподіляє очки між навичками за фіксованим вектором — одна дія може качати кілька навичок водночас.`, `За вправи очки йдуть за перші 60 хвилин на день, за дихання й релаксацію — за перші 30. Далі відпочивай.`],
+  [`Нижче видно, скільки відсотків кожної практики йде в яку навичку.`, `Нижче видно, яка практика що розвиває.`],
+
   // дихання: рахунок без тверджень про здоров'я
   [`await K.add({type:"meditation",duration_seconds:f,details:{practice:s,title:r.title,partial:m}})`, `await K.add({type:"wimhof",duration_seconds:f,details:{practice:s,partial:m}})`],
   { slot: ['if(t.type==="wimhof")return __rsT(', 'Вім Хоф'], to: `if(t.type==="wimhof")return bp[e.practice]?__rsT(bp[e.practice]):"Дихання"` },
@@ -101,7 +114,7 @@ export const patches = [
   [`"Не вдалося завантажити профіль. Можливо, треба увійти."`, FAIL_LOAD],
   [`Загальна інформація про тебе. Зберігається у твоєму акаунті.`, `Усі поля необовʼязкові. Дані лишаються на цьому пристрої.`],
   [`"Якщо о цей час сьогодні ще не буде практики — нагадаємо push-сповіщенням (або листом), щоб не втратити серію."`, `"Якщо о цей час практики ще не було — телефон нагадає сповіщенням."`],
-  [`t.append(__rsAsstSettingsCard());t.append(__rsShareCard());t.append(__rsReminderCard());t.append(__rsPasswordCard());t.append(__rsPrivacyCard());`, `if(!window.RSWEB)t.append(__rsReminderCard());t.append(__rsPrivacyCard());`],
+  [`t.append(__rsAsstSettingsCard());t.append(__rsShareCard());t.append(__rsReminderCard());t.append(__rsPasswordCard());t.append(__rsPrivacyCard());`, `t.append(__rgCard());if(!window.RSWEB)t.append(__rsReminderCard());t.append(__rsPrivacyCard());`],
   [`desc:"Холод, дихання, фізичні утримання. Сила, витривалість і контроль над тілом."`, `desc:"Дихання й вправи. Сила, витривалість і контроль над тілом."`],
 ];
 
@@ -110,6 +123,13 @@ export const dropRoutes = ['frequencies', 'freq', 'wimhof', 'cold', 'coldrun', '
 const S = (ru, en, pl, es, fr, de) => ({ ru, en, pl, es, fr, de });
 // нові українські рядки, що перекладаються словником під час показу
 export const strings = {
+  'Сила': S('Сила', 'Strength', 'Siła', 'Fuerza', 'Force', 'Kraft'),
+  'Мудрість': S('Мудрость', 'Wisdom', 'Mądrość', 'Sabiduría', 'Sagesse', 'Weisheit'),
+  'Майстерність': S('Мастерство', 'Mastery', 'Mistrzostwo', 'Maestría', 'Maîtrise', 'Können'),
+  'Герой': S('Герой', 'Hero', 'Bohater', 'Héroe', 'Héros', 'Held'),
+  'Карта шляху': S('Карта пути', 'Map of the journey', 'Mapa drogi', 'Mapa del camino', 'Carte du voyage', 'Karte der Reise'),
+  'Окремо від рівня ти заробляєш очки навичок: 1 хвилина практики = 1 очко. За вправи очки йдуть за перші 60 хвилин на день, за дихання й релаксацію — за перші 30. Далі відпочивай.': S('Отдельно от уровня ты зарабатываешь очки навыков: 1 минута практики = 1 очко. За упражнения очки идут за первые 60 минут в день, за дыхание и релаксацию — за первые 30. Дальше отдыхай.', 'Apart from your level you earn skill points: 1 minute of practice = 1 point. Exercise counts for the first 60 minutes a day, breathing and relaxation for the first 30. After that, rest.', 'Oprócz poziomu zdobywasz punkty umiejętności: 1 minuta praktyki = 1 punkt. Ćwiczenia liczą się przez pierwsze 60 minut dziennie, oddech i relaksacja przez pierwsze 30. Potem odpoczywaj.', 'Aparte del nivel ganas puntos de habilidad: 1 minuto de práctica = 1 punto. El ejercicio cuenta los primeros 60 minutos al día; la respiración y la relajación, los primeros 30. Después, descansa.', 'En plus du niveau, tu gagnes des points de compétence : 1 minute de pratique = 1 point. L’exercice compte les 60 premières minutes par jour, la respiration et la relaxation les 30 premières. Ensuite, repose-toi.', 'Neben dem Level sammelst du Fähigkeitspunkte: 1 Minute Übung = 1 Punkt. Sport zählt die ersten 60 Minuten am Tag, Atmung und Entspannung die ersten 30. Danach ruh dich aus.'),
+  'Нижче видно, яка практика що розвиває.': S('Ниже видно, какая практика что развивает.', 'Below you can see what each practice develops.', 'Poniżej widać, co rozwija każda praktyka.', 'Abajo ves qué desarrolla cada práctica.', 'Ci-dessous, ce que développe chaque pratique.', 'Unten siehst du, was welche Übung fördert.'),
   'Порада': S('Совет', 'Tip', 'Wskazówka', 'Consejo', 'Conseil', 'Tipp'),
   '← Релаксація': S('← Релаксация', '← Relaxation', '← Relaksacja', '← Relajación', '← Relaxation', '← Entspannung'),
   'Інше': S('Другое', 'Other', 'Inne', 'Otro', 'Autre', 'Sonstiges'),
@@ -147,6 +167,7 @@ export const strings = {
 
 const PT = (p, ru, en, pl, es, fr, de) => ({ p, ru, en, pl, es, fr, de });
 export const patterns = [
+  PT('^Серія (\\d+) дн · рекорд (\\d+) дн · активних днів (\\d+)\\.$', 'Серия $1 дн · рекорд $2 дн · активных дней $3.', 'Streak $1 d · best $2 d · active days $3.', 'Seria $1 dni · rekord $2 dni · aktywne dni: $3.', 'Racha $1 d · récord $2 d · días activos: $3.', 'Série $1 j · record $2 j · jours actifs : $3.', 'Serie $1 T · Rekord $2 T · aktive Tage: $3.'),
   PT('^Вода: ([\\d.,]+) л$', 'Вода: $1 л', 'Water: $1 L', 'Woda: $1 l', 'Agua: $1 l', 'Eau : $1 l', 'Wasser: $1 l'),
   PT('^(\\d+) днів практики$', '$1 дней практики', '$1 practice days', '$1 dni praktyki', '$1 días de práctica', '$1 jours de pratique', '$1 Übungstage'),
   PT('^Зараз: рівень (\\d+)\\. Усього днів практики — (\\d+)\\. До (\\d+) рівня — ще (\\d+) днів практики\\.$', 'Сейчас: уровень $1. Всего дней практики — $2. До уровня $3 — ещё $4.', 'Now: level $1. Practice days so far: $2. To level $3: $4 more.', 'Teraz: poziom $1. Dni praktyki łącznie: $2. Do poziomu $3: jeszcze $4.', 'Ahora: nivel $1. Días de práctica: $2. Hasta el nivel $3: $4 más.', 'Actuellement : niveau $1. Jours de pratique : $2. Avant le niveau $3 : encore $4.', 'Aktuell: Level $1. Übungstage insgesamt: $2. Bis Level $3: noch $4.'),
