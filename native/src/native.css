@@ -320,7 +320,8 @@ html.rpg{background:#1B3A2B}
 @media (prefers-reduced-motion:reduce){.rg-pipes svg{transition:none}}
 /* гра: бої */
 .rg-arena{margin:0 0 12px}
-.rg-arena .rg-stage{margin:0;height:clamp(200px,38vh,360px)}
+.rg-arena .rg-stage{margin:0;height:clamp(200px,38vh,360px);width:100%;aspect-ratio:auto;max-height:none}
+@media (min-width:480px){.rg-arena{width:min(100%,clamp(300px,57vh,540px));margin:0 auto 12px}}
 .rg-arena .back-link{position:absolute;z-index:3;left:10px;bottom:10px;margin:0;min-height:34px;padding:5px 12px;border-radius:999px;background:rgba(16,30,24,.74);border:1px solid rgba(255,255,255,.3);color:#FFF6DC;font-size:13px}
 .rg-hps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
 .rg-hp{min-width:0;padding:6px 10px 7px;border-radius:11px;background:#14261E;border:1px solid rgba(233,178,74,.45);color:#FFF6DC}
