@@ -247,7 +247,7 @@ part(async () => {   // ігри біля вогнища: кожна загад�
   await p.click('.rg-fin .btn'); await p.waitForFunction(() => /2/.test(document.querySelector('.rg-play h2').innerText)); ok(true, 'наступний струмок');
   await go(p, 'game?id=pairs'); await p.waitForSelector('.rg-cards'); const ks = await p.$$eval('.rg-flip', l => l.map(b => b.dataset.k)); ok(ks.length === 16, 'шістнадцять карток'); for (const k of new Set(ks)) for (let i = 0; i < 16; i++) if (ks[i] === k) await p.locator('.rg-flip').nth(i).click(); await p.waitForSelector('.rg-fin'); ok((await S()).saga.pm === 1, 'пари знайдено');
   await go(p, 'games'); ok(await p.$$eval('.rg-sky button', l => l.length) === 1, 'сузірʼя на небі'); await go(p, 'game?id=nope'); await p.waitForSelector('.rg-sheet'); ok(true, 'невідома гра повертає до списку'); ok(!p.errs.length, 'ігри, помилки: ' + p.errs); await p.context().close();
-}, 'game');
+}, 'fight');
 part(async () => {   // похід до Вежі: суперники, загадки, перемога, поразка
   const src = fs.readFileSync(path.join(here, '../src/fight.js'), 'utf8'), load = (k, gear = -1) => new Function('T7', '__rgPage', '__rgGear', '__rgFinds', 'M', src + ';function __rgBoost(st, H) { return H; } return { __rgFoes, __rgFoe, __rgMight, __rgRiddle };')((...a) => a[k], () => {}, () => Array(4).fill(gear), Array.from({ length: 15 }, (_, i) => ['i' + i]), { heart: 1, shield: 1 });
   ok([0, 1, 2, 3, 4, 5, 6].every(k => { const F = load(k); return F.__rgFoes.length === 30 && new Set(F.__rgFoes.map(f => f[5]())).size === 30 && F.__rgFoes.every(f => f[5]() && /^[AHGR]+$/.test(f[3]) && /A|H/.test(f[3]) && ['hit', 'mind'].includes(f[2])); }), '30 різних суперників сімома мовами');
