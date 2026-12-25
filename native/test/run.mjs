@@ -95,12 +95,13 @@ part(async () => {
   await go(p, 'exrun?type=run'); await p.click('.ex-min-chip >> nth=2'); await p.click('.ex-log-card .btn.primary'); await p.click('.rg-reward .btn.primary');
   await go(p, 'water'); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: 500 })); await p.evaluate(() => RSL.client.rpc('water_add', { p_day: '2026-01-02', p_delta: -700 }));
   await p.evaluate(async () => { const c = RSL.client; await c.from('habits').insert({ name: 'H', kind: 'bad' }).select('id').single(); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: true }, { onConflict: 'user_id,habit_id,day' }); await c.from('habit_days').upsert({ user_id: 'local', habit_id: 1, day: '2026-01-01', used: false }, { onConflict: 'user_id,habit_id,day' }); });
-  await go(p, 'exrun?type=plank'); await p.click('.btn.primary.big'); await p.waitForTimeout(3700); await p.click('.cold-running .btn.primary'); await p.waitForTimeout(300);
+  await go(p, 'exrun?type=plank'); const t0 = Date.now(); await p.click('.btn.primary.big'); await p.waitForTimeout(3700); await p.click('.cold-running .btn.primary'); const held = (Date.now() - t0) / 1000;   // повільна машина тримає довше: звіряємо зі справжнім часом
+  await p.waitForTimeout(300);
   await p.evaluate(() => { localStorage.setItem('rsrc_water_goal', '2500'); }); await p.waitForTimeout(2600);   // без flush: зберігається саме
   await p.evaluate(() => localStorage.clear());   // iOS прибрав localStorage
   await p.reload(); await p.waitForSelector('.topbar');
   const st = await p.evaluate(async () => { const c = RSL.client; return { s: (await c.from('sessions').select('*').order('started_at')).data, w: (await c.from('water_intake').select('ml').eq('day', '2026-01-02').maybeSingle()).data, h: (await c.from('habit_days').select('*')).data, goal: localStorage.getItem('rsrc_water_goal'), one: await c.from('books').select('*').eq('id', 'x').single(), files: Object.keys(JSON.parse(sessionStorage.getItem('__fs'))) }; });
-  ok(st.s.length === 2 && st.s.some(x => x.duration_seconds === 900) && st.s.some(x => x.duration_seconds >= 3 && x.duration_seconds < 6), 'заняття збереглись: ' + JSON.stringify(st.s));
+  ok(st.s.length === 2 && st.s.some(x => x.duration_seconds === 900) && st.s.some(x => x.duration_seconds >= 3 && x.duration_seconds <= Math.ceil(held)), 'заняття збереглись: ' + JSON.stringify(st.s));
   ok(new Set(st.s.map(x => x.id)).size === 2, 'унікальні id'); ok(st.w.ml === 0, 'вода не менша за нуль'); ok(st.h.length === 1 && st.h[0].used === false, 'день звички — один рядок');
   ok(st.goal === '2500', 'налаштування відновлено після очищення localStorage'); ok(st.one.error && st.one.data === null, 'single() без рядка — помилка'); ok(st.files.length === 2, 'два файли копій: ' + st.files);
   // нагадування
@@ -163,6 +164,11 @@ part(async () => {   // створення, квести, межі досвід�
   await go(p, 'settings'); await p.click('.rg-game .switch >> nth=1'); await p.waitForTimeout(100); await p.click('.rg-game .switch >> nth=0'); await p.waitForFunction(() => document.querySelector('.topbar') && !document.documentElement.classList.contains('rpg')); await go(p, 'home'); ok(!await p.$('.rg-home') && await p.$('.home-hero'), 'спокійний вигляд — без гри'); ok(!await p.evaluate(() => performance.getEntriesByType('resource').some(r => /\/3d\//.test(r.name))), 'у спокійному вигляді 3D не завантажується');
   for (const r of ['rozvytok', 'profile', 'xpinfo']) { await go(p, r); ok(!/undefined|NaN|×/.test(await p.innerText('#view')), 'спокійний ' + r); }
   await go(p, 'settings'); await p.click('.rg-game .switch >> nth=0'); await p.waitForFunction(() => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg')); x = await st(); ok(x.set.hero.cloak === 3 && x.set.hero.mute === true, 'герой і звук збереглись');
+  // перемикач у шапці й у меню: туди й назад, фон розділу є лише у грі
+  const inGame = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v), head = () => p.evaluate(() => getComputedStyle(document.querySelector('.page-head')).backgroundImage);
+  await go(p, 'breathing'); ok(/\/3d\/1[dn]\.webp/.test(await head()), 'ігрова шапка розділу: ' + await head());
+  await p.click('.topbar .rg-switch'); await p.waitForTimeout(150); await inGame(false); ok(await head() === 'none', 'звичайна шапка — без картинки'); ok(/breathing/.test(p.url()), 'перемикач лишає на тій самій сторінці');
+  await p.click('.hamburger'); await p.waitForTimeout(500); await p.click('.drawer .rg-switch'); await p.waitForTimeout(150); await inGame(true); x = await st(); ok(x.set.hero.cloak === 3 && !x.set.hero.calm, 'перемикач у меню повертає гру й героя');
   // копія зі зіпсованим героєм
   await p.evaluate(async () => { const f = JSON.parse(RSL.exportText()); f.data.settings[0].data.hero = { skin: 99, hair: '"><img src=x onerror=alert(1)>', path: -4, cloak: 2 }; await RSL.importData(RSL.readImport(JSON.stringify(f))); location.hash = '#/home'; }); await p.reload(); await p.waitForSelector('.rg-home .rg-3d.ready', { timeout: 25000 }); ok(await p.innerText('.rg-count') !== '', 'чужий герой не ламає');
   ok(!p.errs.length, 'гра, помилки: ' + p.errs); ok(!p.ext.length, 'гра, зовнішні: ' + p.ext); await p.context().close();
