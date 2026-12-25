@@ -223,9 +223,9 @@ def merge(names, out, path):   # перебудова кількох части�
         o += 4 + n; P = np.frombuffer(b, '<u2', v * 3, o).reshape(-1, 3) / 65535 * (hi - lo) + lo; F = np.frombuffer(b, '<u2', f * 3, o + v * 6).reshape(-1, 3); C = np.frombuffer(b, 'u1', v * c, o + v * 6 + f * 6).reshape(v, c) / 255
         out[k] = [P, None, F, C[:, 0] if c == 1 else np.ones(v)]; keep[k] = (lambda C: lambda P: C)(C) if c == 3 else None
     return [k for k in S2 if k in out], out, keep
-def main2():
-    names = [n for n in S2 if not sys.argv[1:] or any(n.startswith(a) for a in sys.argv[1:])]; path = os.environ.get('OUT') or os.path.join(HERE, '../../src/saga.bin')
+def main2(dst=None, lo=V(-1.1, -.65, -.1), hi=V(1.1, .65, 2.4)):
+    names = [n for n in S2 if not sys.argv[1:] or any(n.startswith(a) for a in sys.argv[1:])]; path = os.environ.get('OUT') or dst or os.path.join(HERE, '../../src/saga.bin')
     with ProcessPoolExecutor(4) as x: parts = list(x.map(build2, sorted(names, key=lambda n: S2[n][3])))
     fresh = names; names, out, keep = merge(names, finish(parts, lambda n: n if n.split('.')[1] in ('scarf', 'band', 'gold', 'beanie') and n[0] == 'p' else n.split('.')[0]), path)
-    save(names, out, path, {**{n: S2[n][5] for n in fresh if S2[n][5]}, **{k: v for k, v in keep.items() if v}}, V(-1.1, -.65, -.1), V(1.1, .65, 2.4))
+    save(names, out, path, {**{n: S2[n][5] for n in fresh if S2[n][5]}, **{k: v for k, v in keep.items() if v}}, lo, hi)
 if __name__ == '__main__': main2()

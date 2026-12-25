@@ -104,7 +104,7 @@ fs.cpSync(path.join(here, 'src/fonts'), path.join(www, 'fonts'), { recursive: tr
 // тривимірний герой: three.js і модель; адреса з хешем вмісту, щоб після оновлення не вантажити те саме
 fs.mkdirSync(path.join(www, '3d'));
 await esbuild.build({ entryPoints: [path.join(here, 'src/hero3d.js')], bundle: true, minify: true, format: 'iife', target: 'safari15', legalComments: 'none', banner: { js: '/* three.js © 2010-2026 three.js authors, MIT */' }, outfile: path.join(www, '3d/hero.js'), logLevel: 'warning' });
-fs.copyFileSync(path.join(here, 'src/hero.bin'), path.join(www, '3d/hero.bin')); fs.copyFileSync(path.join(here, 'src/saga.bin'), path.join(www, '3d/saga.bin')); fs.cpSync(path.join(here, 'src/places'), path.join(www, '3d'), { recursive: true });
+fs.copyFileSync(path.join(here, 'src/hero.bin'), path.join(www, '3d/hero.bin')); for (const f of ['saga.bin', 'boss.bin']) fs.copyFileSync(path.join(here, 'src', f), path.join(www, '3d', f)); fs.cpSync(path.join(here, 'src/places'), path.join(www, '3d'), { recursive: true });
 fs.copyFileSync(path.join(here, 'node_modules/three/LICENSE'), path.join(www, '3d/three-LICENSE.txt'));
 const h3 = createHash('sha256'); for (const f of fs.readdirSync(path.join(www, '3d')).sort()) h3.update(fs.readFileSync(path.join(www, '3d', f)));
 const v3 = h3.digest('hex').slice(0, 10);
