@@ -5,7 +5,7 @@
 var __rgNeed = [9, 9, 9, 12, 12, 12, 15, 15, 15, 15], __rgDeedLight = 3, __rgWinSparks = 5;
 function __rgSagaClean(s) {
   s = s && typeof s === 'object' ? s : {}; var day = function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; };
-  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7), b: __rgInt(s.b, 5), bu: __rgInt(s.bu, 24), land: s.land === 0 ? 0 : __rgInt(s.land, 4) || -1, find: __rgInt(s.find, 32767), fd: day(s.fd), ps: __rgInt(s.ps, 32767), pw: __rgInt(s.pw, 9999), pm: __rgInt(s.pm, 9999), pd: day(s.pd), w: __rgInt(s.w, 9999) };
+  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7), b: __rgInt(s.b, 5), bu: __rgInt(s.bu, 24), land: s.land === 0 ? 0 : __rgInt(s.land, 4) || -1, find: __rgInt(s.find, 32767), fd: day(s.fd), ps: __rgInt(s.ps, 32767), pw: __rgInt(s.pw, 9999), pm: __rgInt(s.pm, 9999), pd: day(s.pd), w: __rgInt(s.w, 9999), tq: __rgInt(s.tq, 10), dc: __rgInt(s.dc, 31), dd2: day(s.dd2), ch: day(s.ch), run: __rgRunClean(s.run) };
 }
 async function __rgSagaSave(p) { __rg.saga = Object.assign({}, __rg.saga, p); await Y.save({ saga: __rg.saga }); }
 function __rgWon() { return Math.min(10, (__rg.saga || {}).i || 0); }
@@ -46,7 +46,7 @@ function __rgPetName() { return (__rg.hero && __rg.hero.petName) || (__rgPet() <
 function __rgPetWord() { return T7('Супутник', 'Спутник', 'Companion', 'Towarzysz', 'Compañero', 'Compagnon', 'Begleiter'); }
 function __rgBack(to, label) { return o('button', { class: 'back-link', onclick: function () { C(to); }, text: '‹ ' + label }); }
 function __rgHeroWord() { return T7('Герой', 'Герой', 'Hero', 'Bohater', 'Héroe', 'Héros', 'Held'); }
-function __rgHead(t, title, sub) { t.append(o('header', { class: 'page-head' }, __rgBack('rozvytok', __rgHeroWord()), o('h1', { class: 'page-title', text: title }), sub ? o('p', { class: 'page-sub', text: sub }) : '')); }
+function __rgHead(t, title, sub, back, word) { t.append(o('header', { class: 'page-head' }, __rgBack(back || 'rozvytok', word || __rgHeroWord()), o('h1', { class: 'page-title', text: title }), sub ? o('p', { class: 'page-sub', text: sub }) : '')); }
 function __rgPage(name, fn) { V(name, { theme: 'cosmic', navKey: 'rozvytok', render: async function (t) { if (!__rg.on) { C('home'); return; } await __rgSync(); return fn(t); } }); }
 async function __rgSync() { var set = await Y.get(); __rg.saga = __rgSagaClean(set.saga); __rg.quests = Math.max(0, Math.floor(+(set.quest || {}).sparks) || 0); __rg.bond = __rgBondOf(__rg.quests); }
 function __rgSparks() { return Math.max(0, (__rg.quests || 0) + __rg.saga.bonus - __rg.saga.spent); }
