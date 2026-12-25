@@ -1,8 +1,8 @@
 // Офлайн-робота: спершу мережа (нова версія видна одразу), без мережі — збережена копія. Файли з ?v= — спершу з копії.
-const CACHE = 'resonance-673c9e925f', C3 = 'resonance-3d', V = '?v=673c9e925f';
+const CACHE = 'resonance-3b13cd12ae', C3 = 'resonance-3d', V = '?v=3b13cd12ae';
 const SHELL = ['./', 'css/styles.css' + V, 'native.css' + V, 'site.js' + V, 'local.js' + V, 'app.js' + V, 'i18n/patterns.json', 'icons/logo.png'];
 // під час публікації сервери кілька секунд роздають і стару, і нову версію: зберігаємо лише файли з правильним вмістом, інакше встановлення повториться пізніше
-const HASH = {"css/styles.css":"5b3a415896c5e36f","native.css":"ece0be2742f6f27c","site.js":"5364db0d5b6f2af2","local.js":"1900a216b83b53aa","app.js":"746c69c31fe06167"}, html = x => x.redirected || /text\/html/.test(x.headers.get('content-type') || '');
+const HASH = {"css/styles.css":"5b3a415896c5e36f","native.css":"3c4597ed3f3b127c","site.js":"d1ff14dbf3e40969","local.js":"1900a216b83b53aa","app.js":"481e86ad52c4a07b"}, html = x => x.redirected || /text\/html/.test(x.headers.get('content-type') || '');
 const good = async (u, x) => { const k = new URL(u, self.registration.scope).href.slice(self.registration.scope.length).split('?')[0]; if (!x.ok) return false; if (!HASH[k]) return true; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await x.clone().arrayBuffer())); return [...d.slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') === HASH[k]; };
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(new Request(u, { cache: 'reload' })).then(async x => { if (await good(u, x)) return c.put(u, x); if (u.endsWith(V)) throw new Error('змішана версія: ' + u); })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== C3).map(x => caches.delete(x)))).then(() => self.clients.claim())));

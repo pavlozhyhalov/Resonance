@@ -15,7 +15,7 @@ function __rgDark() { return document.documentElement.getAttribute('data-mode') 
 function __rgInt(v, max) { v = Math.round(+v); return v >= 0 && v <= max ? v : 0; }
 function __rgClean(h) {
   if (!h || typeof h !== 'object') return null;
-  return { skin: __rgInt(h.skin, 4), hair: __rgInt(h.hair, 5), hairC: __rgInt(h.hairC, 5), cloak: __rgInt(h.cloak, 5), beard: !!h.beard, path: __rgInt(h.path, 2), calm: !!h.calm, mute: !!h.mute, gear: __rgGearClean(h.gear), pet: h.pet === 0 || h.pet === 1 || h.pet === 2 ? h.pet : null, petName: typeof h.petName === 'string' ? h.petName.slice(0, 20) : '' };
+  return { skin: __rgInt(h.skin, 4), hair: __rgInt(h.hair, 5), hairC: __rgInt(h.hairC, 5), cloak: __rgInt(h.cloak, 5), beard: !!h.beard, path: __rgInt(h.path, 2), calm: !!h.calm, mute: !!h.mute, amb: !!h.amb, gear: __rgGearClean(h.gear), pet: h.pet === 0 || h.pet === 1 || h.pet === 2 ? h.pet : null, petWear: __rgWearClean(h.petWear), petName: typeof h.petName === 'string' ? h.petName.slice(0, 20) : '' };
 }
 var __rgPlaceOf = { home: -1, rozvytok: -1, breathing: 1, pattern: 1, antistress: 1, jacobson: 1, grounding: 1, bodyscan: 1, autogenic: 1, water: 1, exercises: 2, exrun: 2, yoga: 2, cardio: 2, strength: 2, tasks: 2, calendar: 3, analytics: 3, daynote: 3, books: 4, languages: 4, craft: 4, gear: -1, pet: -1, shadow: -1, camp: 0, chronicle: 3, branch: 3, xpinfo: 3, skilltree: 3, classtree: 3 };
 function __rgWorld() {   // кожен розділ живе у своїй місцевості: шапка сторінки, а на широкому екрані — увесь фон
@@ -193,7 +193,11 @@ function __rg3d() {   // раз на запуск; якщо телефон не 
     var s = document.createElement('script'); s.src = '3d/hero.js?h=__3D_V__'; s.onerror = no; s.onload = ok; document.head.append(s);
   }).then(function () { return window.RS3D.init('3d/hero.bin?h=__3D_V__'); }).then(function () { return window.RS3D; }));
 }
-function __rgBg(reg) { return '3d/' + reg + (__rgDark() ? 'n' : 'd') + '.webp?h=__3D_V__'; }
+function __rgSeason() {   // 0 зима, 1 весна, 2 літо, 3 осінь — за датою; на південь від екватора навпаки
+  var m = Math.floor((new Date().getMonth() + 1) % 12 / 3), z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_e) {}
+  return /^(Australia|Antarctica)\/|Buenos_Aires|Argentina|Santiago|Montevideo|Asuncion|Sao_Paulo|Porto_Alegre|La_Paz|Lima|Johannesburg|Auckland|Harare|Maputo/.test(z) ? (m + 2) % 4 : m;
+}
+function __rgBg(reg) { return '3d/' + (__rgSeason() ? '' : 'w') + reg + (__rgDark() ? 'n' : 'd') + '.webp?h=__3D_V__'; }
 if (window.MutationObserver) new MutationObserver(function () {   // день і ніч міняються разом з темою
   document.querySelectorAll('img.rg-bg').forEach(function (i) { i.src = __rgBg(i.dataset.reg); }); document.querySelectorAll('.rg-3d').forEach(function (e) { if (e.__o) e.__o.dark = __rgDark(); }); __rgWorld();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
@@ -201,18 +205,18 @@ function __rgCrop(z, px, py) { return function (w, h) { var H = Math.max(h, w * 
 // opt: reg, tier, hero, x, turn, fire, walk, empty, spin, z — наближення, px/py — куди зсунуто кадр (0…1)
 function __rgScene(cls, opt) {
   var box = o(opt.tag || 'div', { class: cls + ' rg-3d' }), img = o('img', { class: 'rg-bg', alt: '', src: __rgBg(opt.reg) }), h = opt.hero || __rg.hero || __rgClean({}), crop = __rgCrop(opt.z || 1, opt.px == null ? .5 : opt.px, opt.py == null ? .92 : opt.py), view, dead = false, pics = [img];
-  var st = function (q) { return { look: { skin: q.skin, hair: q.hair, hairC: q.hairC, cloak: q.cloak, beard: q.beard ? 1 : 0 }, path: q.path || 0, tier: opt.tier || 0, gear: opt.hero ? null : __rgGear(), pet: opt.pet != null ? opt.pet : opt.hero || opt.noPet || opt.empty || __rgPet() < 0 ? null : __rgPet(), petS: (__rg.bond || {}).size || .75 }; };
+  var st = function (q) { return { look: { skin: q.skin, hair: q.hair, hairC: q.hairC, cloak: q.cloak, beard: q.beard ? 1 : 0 }, path: q.path || 0, tier: opt.tier || 0, gear: opt.hero ? null : __rgGear(), pet: opt.pet != null ? opt.pet : opt.hero || opt.noPet || opt.empty || __rgPet() < 0 ? null : __rgPet(), petS: (__rg.bond || {}).size || .75, petWear: __rgPetWear() }; };
   img.dataset.reg = opt.reg; box.append(img);
   (opt.layers || []).forEach(function (k) { var m = o('img', { class: 'rg-bg' + (opt.fresh === k ? ' rg-new' : ''), alt: '', src: __rgBg('c' + k) }); m.dataset.reg = 'c' + k; pics.push(m); box.append(m); });
   var fit = function () { var w = box.clientWidth, H = box.clientHeight; if (!w) return; var c = crop(w, H); pics.forEach(function (m) { m.style.cssText = 'width:' + c[0] + 'px;height:' + c[1] + 'px;left:' + -c[2] + 'px;top:' + -c[3] + 'px'; }); };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(box); requestAnimationFrame(fit);
   var s0 = st(h), need = opt.shade || s0.pet != null || (s0.gear || []).some(function (v) { return v >= 0; });
-  (need ? __rgMore().catch(__rg3d) : __rg3d()).then(function (R) { var p = box.__o = { frame: 'scene', crop: crop, reg: opt.reg, dark: __rgDark(), x: opt.x || 0, rest: opt.turn == null ? .3 : opt.turn, fire: opt.fire, fx: opt.fx, fz: opt.fz, walk: opt.walk, empty: opt.empty, spin: opt.spin, petX: opt.petX, petZ: opt.petZ, petTurn: opt.petTurn, petK: opt.petK, shade: opt.shade }; view = R.mount(box, st(h), p); }).catch(function () {
+  (need ? __rgMore().catch(__rg3d) : __rg3d()).then(function (R) { var p = box.__o = { frame: 'scene', crop: crop, reg: opt.reg, dark: __rgDark(), x: opt.x || 0, rest: opt.turn == null ? .3 : opt.turn, fire: opt.fire, fx: opt.fx, fz: opt.fz, walk: opt.walk, empty: opt.empty, spin: opt.spin, petX: opt.petX, petZ: opt.petZ, petTurn: opt.petTurn, petK: opt.petK, shade: opt.shade, zen: opt.zen, season: __rgSeason() }; view = R.mount(box, st(h), p); }).catch(function () {
     dead = true; var q = document.createElement('div'); q.className = 'rg-flat'; q.innerHTML = __rsSceneSvg(opt.reg > 4 ? 0 : opt.reg, __rgDark(), (opt.fire == null ? '' : __rgFire(262, 228, opt.fire)) + (opt.empty ? '' : '<g transform="translate(74 58) scale(.8)">' + __rsHeroArt(h, h.path || 0, opt.tier || 0) + '</g>')); if (opt.layers) img.after(q); else img.replaceWith(q);
     if (opt.shade || opt.pet != null) q.append(o('span', { class: 'rg-flat-ic' }, opt.shade ? M.ghost() : M.paw()));
   });
   box.update = function (q) { h = q; if (view) view.set(st(q)); }; box.hop = function () { if (view) view.hop(); }; box.live = function () { return !!view && !dead; };
-  box.cheer = function () { if (view) view.cheer(); }; box.strike = function (n, kill, done) { if (view) view.strike(n, kill, done); else done(); }; return box;
+  box.breath = function (b, sec) { if (view) view.breath(b, sec); }; box.cheer = function () { if (view) view.cheer(); }; box.strike = function (n, kill, done) { if (view) view.strike(n, kill, done); else done(); }; return box;
 }
 function __rgFigure(look, path, tier, cls, w, h, frame, gear) {   // герой картинкою
   var b = o('span', { class: 'rg-hero ' + cls, 'aria-hidden': 'true' }), l = { skin: look.skin, hair: look.hair, hairC: look.hairC, cloak: look.cloak, beard: look.beard ? 1 : 0 };
@@ -254,6 +258,7 @@ async function __rgHeroPage(t) {
   var st = await Ts(), w = st.will, reg = __rgTier(w.level), P1 = __rgPaths[__rg.hero.path];
   var stage = __rgScene('rg-stage tall', { reg: reg, tier: reg, spin: 1, z: __rgGear()[0] < 0 ? 1.12 : 1, turn: .25 });
   t.append(stage, o('div', { class: 'rg-title' }, o('h1', { class: 'page-title', text: (st.persona && st.persona.name) || P1.name() }), o('p', { class: 'rg-sub' }, o('span', { text: P1.name() }), o('span', { text: ' · ' + __rgLevel(w.level) }))));
+  stage.append(o('button', { class: 'rg-share', type: 'button', 'aria-label': __rgCardWord(), onpointerdown: function (e) { e.stopPropagation(); }, onclick: function () { __rgCardOpen(this); } }, M.share()));
   var card = o('div', { class: 'card rg-sheet' });
   __rgStats.forEach(function (s) {
     var b = st.branches.find(function (x) { return x.id === s.id; });
@@ -347,7 +352,8 @@ function __rgCard() {
   };
   return o('div', { class: 'card rg-game' }, o('div', { class: 'section-label', style: 'margin:0 0 8px', text: T7('Гра', 'Игра', 'Game', 'Gra', 'Juego', 'Jeu', 'Spiel') }),
     row(T7('Ігровий вигляд', 'Игровой вид', 'Game view', 'Wygląd gry', 'Vista de juego', 'Affichage jeu', 'Spielansicht'), __rg.on, __rgSwitch),
-    row(T7('Звуки нагород', 'Звуки наград', 'Reward sounds', 'Dźwięki nagród', 'Sonidos de recompensa', 'Sons de récompense', 'Belohnungstöne'), !(__rg.hero && __rg.hero.mute), function (v) { __rgSave({ mute: !v }); }));
+    row(T7('Звуки нагород', 'Звуки наград', 'Reward sounds', 'Dźwięki nagród', 'Sonidos de recompensa', 'Sons de récompense', 'Belohnungstöne'), !(__rg.hero && __rg.hero.mute), function (v) { __rgSave({ mute: !v }); }),
+    __rgAmbRow(row));
 }
 
 M.compass = function () { return nf('<path fill-rule="evenodd" d="M128,24A104,104,0,1,0,232,128,104.110,104.110,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.100,88.100,0,0,1,128,216Z"/><path d="M172.400,72.800l-64,32a8,8,0,0,0-3.600,3.600l-32,64a8,8,0,0,0,10.800,10.800l64-32a8,8,0,0,0,3.600-3.600l32-64A8,8,0,0,0,172.400,72.800Z"/>'); };

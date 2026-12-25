@@ -43,7 +43,7 @@ for (const patch of patches) {
 }
 if (errors.length) fail();
 
-const over = ['overrides.js', 'rpg-art.js', 'rpg.js', 'saga.js'].map(f => read(path.join(here, 'src', f))).join('\n').replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
+const over = ['overrides.js', 'rpg-art.js', 'rpg.js', 'saga.js', 'calm.js', 'card.js'].map(f => read(path.join(here, 'src', f))).join('\n').replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
 const parse = (code, type = 'script') => acorn.parse(code, { ecmaVersion: 'latest', sourceType: type });
 const iife = parse(src).body[0].expression.callee.body.body;
 const overAst = parse(over).body;
@@ -91,7 +91,7 @@ const app = res.outputFiles[0].text;
 // невідомі змінні: після вирізання бібліотек нічого не має лишитися без оголошення
 const ast = acorn.parse(app, { ecmaVersion: 'latest', sourceType: 'script', ranges: true, locations: true });
 const sm = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'script' });
-const known = new Set('window document navigator location history localStorage sessionStorage console Math Date JSON Promise Object Array String Number Boolean RegExp Error Map Set Symbol Intl URL URLSearchParams Blob FileReader Image Audio Node NodeFilter MutationObserver IntersectionObserver ResizeObserver Element HTMLElement CustomEvent Event Notification AudioContext requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent fetch undefined NaN Infinity arguments prompt confirm alert matchMedia getComputedStyle RSL globalThis Uint8Array atob btoa crypto performance'.split(' '));
+const known = new Set('window Float32Array document navigator location history localStorage sessionStorage console Math Date JSON Promise Object Array String Number Boolean RegExp Error Map Set Symbol Intl URL URLSearchParams Blob FileReader Image Audio Node NodeFilter MutationObserver IntersectionObserver ResizeObserver Element HTMLElement CustomEvent Event Notification AudioContext requestAnimationFrame cancelAnimationFrame setTimeout clearTimeout setInterval clearInterval parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent fetch undefined NaN Infinity arguments prompt confirm alert matchMedia getComputedStyle RSL globalThis Uint8Array atob btoa crypto performance'.split(' '));
 const unknown = new Set(sm.globalScope.through.map(r => r.identifier).filter(id => !known.has(id.name)).map(id => id.name));
 if (unknown.size) errors.push('невідомі змінні: ' + [...unknown].join(', '));
 

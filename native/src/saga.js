@@ -5,7 +5,7 @@
 var __rgNeed = [9, 9, 9, 12, 12, 12, 15, 15, 15, 15], __rgDeedLight = 3, __rgWinSparks = 5;
 function __rgSagaClean(s) {
   s = s && typeof s === 'object' ? s : {}; var day = function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; };
-  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63) };
+  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7) };
 }
 async function __rgSagaSave(p) { __rg.saga = Object.assign({}, __rg.saga, p); await Y.save({ saga: __rg.saga }); }
 function __rgWon() { return Math.min(10, (__rg.saga || {}).i || 0); }
@@ -49,6 +49,33 @@ function __rgPage(name, fn) { V(name, { theme: 'cosmic', navKey: 'rozvytok', ren
 async function __rgSync() { var set = await Y.get(); __rg.saga = __rgSagaClean(set.saga); __rg.quests = Math.max(0, Math.floor(+(set.quest || {}).sparks) || 0); __rg.bond = __rgBondOf(__rg.quests); }
 function __rgSparks() { return Math.max(0, (__rg.quests || 0) + __rg.saga.bonus - __rg.saga.spent); }
 
+// речі супутника: куплені за іскри назавжди; дзвіночок і шарф — на шию, шапка — на голову
+var __rgPetItems = [
+  { s: 0, p: 8, icon: 'bell', n: () => T7('Дзвіночок', 'Колокольчик', 'Little bell', 'Dzwoneczek', 'Cascabel', 'Clochette', 'Glöckchen') },
+  { s: 0, p: 15, icon: 'scarf', n: () => T7('Теплий шарф', 'Тёплый шарф', 'Warm scarf', 'Ciepły szalik', 'Bufanda cálida', 'Écharpe chaude', 'Warmer Schal') },
+  { s: 1, p: 25, icon: 'beanie', n: () => T7('Вʼязана шапка', 'Вязаная шапка', 'Knitted hat', 'Czapka z pomponem', 'Gorro de lana', 'Bonnet en laine', 'Strickmütze') }];
+function __rgWearClean(w) { return [0, 1].map(function (s) { var v = Array.isArray(w) ? w[s] : -1; return __rgPetItems[v] && __rgPetItems[v].s === s ? v : -1; }); }
+function __rgPetWear() { var own = (__rg.saga || {}).own || 0; return ((__rg.hero || {}).petWear || [-1, -1]).map(function (v) { return v >= 0 && own >> v & 1 ? v : -1; }); }
+function __rgShort(left) { return T7('Ще іскор: ' + left + '. Кожен квест дає одну.', 'Ещё искр: ' + left + '. Каждый квест даёт одну.', 'Sparks to go: ' + left + '. Each quest gives one.', 'Brakuje iskier: ' + left + '. Każdy quest daje jedną.', 'Faltan chispas: ' + left + '. Cada misión da una.', 'Étincelles manquantes : ' + left + '. Chaque quête en donne une.', 'Noch Funken: ' + left + '. Jede Quest gibt einen.'); }
+function __rgPetShop(redraw) {
+  var card = o('div', { class: 'card rg-sheet' });
+  function draw() {
+    A(card); var have = __rgSparks(), own = __rg.saga.own, wear = __rgPetWear();
+    card.append(o('div', { class: 'rg-id-top' }, o('b', { text: T7('Речі', 'Вещи', 'Outfit', 'Ubranka', 'Accesorios', 'Tenue', 'Ausstattung') }), o('span', { class: 'rg-lvl', text: T7('Іскор: ', 'Искр: ', 'Sparks: ', 'Iskry: ', 'Chispas: ', 'Étincelles : ', 'Funken: ') + have })));
+    var put = async function (k, v) { var w = __rgPetWear(); w[__rgPetItems[k].s] = v; await __rgSave({ petWear: w }); draw(); redraw(); };
+    __rgPetItems.forEach(function (x, k) {
+      var has = own >> k & 1, on = wear[x.s] === k, left = x.p - have;
+      card.append(o('div', { class: 'rg-line' }, __rgIcon(x.icon), o('span', { class: 'rg-line-t' }, o('b', { text: x.n() }), has ? '' : __rgBar(have / x.p)),
+        has ? o('button', { class: 'btn small ghost', type: 'button', 'aria-pressed': String(on), 'aria-label': x.n(), onclick: function () { this.disabled = true; put(k, on ? -1 : k); }, text: on ? T7('Зняти', 'Снять', 'Take off', 'Zdejmij', 'Quitar', 'Retirer', 'Ablegen') : T7('Одягти', 'Надеть', 'Wear', 'Załóż', 'Poner', 'Mettre', 'Anlegen') })
+          : o('button', { class: 'btn small ' + (left > 0 ? 'ghost' : 'primary'), type: 'button', 'aria-label': x.n() + ': ' + x.p + ' ' + __rgSparkWord(), onclick: async function () {
+            if (left > 0) { $(__rgShort(left)); return; }
+            this.disabled = true; await __rgSync(); if (__rg.saga.own >> k & 1 || __rgSparks() < x.p) { draw(); return; }
+            await __rgSagaSave({ own: __rg.saga.own | 1 << k, spent: __rg.saga.spent + x.p }); __rgSound(true); await put(k, k);
+          } }, M.sparkle(), o('span', { text: String(x.p) }))));
+    });
+  }
+  draw(); return card;
+}
 async function __rgPetPage(t) {
   var st = await Ts(), reg = __rgTier(st.will.level), b = __rg.bond, cur = Math.max(0, __rgPet()), had = __rgPet() >= 0;
   __rgHead(t, had ? __rgPetName() : T7('Обери супутника', 'Выбери спутника', 'Choose a companion', 'Wybierz towarzysza', 'Elige un compañero', 'Choisis un compagnon', 'Wähle einen Begleiter'));
@@ -62,7 +89,7 @@ async function __rgPetPage(t) {
   if (!had) { t.append(name, o('button', { class: 'btn primary big', onclick: async function () { this.disabled = true; await __rgSave({ pet: cur, petName: name.value.trim().slice(0, 20) }); __rgSound(true); C('home'); }, text: T7('Вирушити разом', 'Отправиться вместе', 'Set out together', 'Ruszajcie razem', 'Partir juntos', 'Partir ensemble', 'Gemeinsam aufbrechen') })); return; }
   name.onchange = function () { __rgSave({ petName: name.value.trim().slice(0, 20) }); };
   t.append(o('button', { class: 'btn primary big', onclick: function () { stage.cheer(); __rgSound(false); }, text: T7('Погладити', 'Погладить', 'Pet', 'Pogłaszcz', 'Acariciar', 'Caresser', 'Streicheln') }),
-    o('div', { class: 'card rg-bond' }, o('div', { class: 'rg-id-top' }, o('b', { text: T7('Дружба', 'Дружба', 'Friendship', 'Przyjaźń', 'Amistad', 'Amitié', 'Freundschaft') }), o('span', { class: 'rg-lvl', text: __rgLevel(b.n) })), __rgBar(b.fill), o('p', { class: 'rg-next', text: b.left ? __rgQuestsLeft(b.left) : T7('Ви нерозлучні', 'Вы неразлучны', 'You’re inseparable', 'Jesteście nierozłączni', 'Sois inseparables', 'Vous êtes inséparables', 'Ihr seid unzertrennlich') })), name);
+    o('div', { class: 'card rg-bond' }, o('div', { class: 'rg-id-top' }, o('b', { text: T7('Дружба', 'Дружба', 'Friendship', 'Przyjaźń', 'Amistad', 'Amitié', 'Freundschaft') }), o('span', { class: 'rg-lvl', text: __rgLevel(b.n) })), __rgBar(b.fill), o('p', { class: 'rg-next', text: b.left ? __rgQuestsLeft(b.left) : T7('Ви нерозлучні', 'Вы неразлучны', 'You’re inseparable', 'Jesteście nierozłączni', 'Sois inseparables', 'Vous êtes inséparables', 'Ihr seid unzertrennlich') })), __rgPetShop(function () { show(); stage.scrollIntoView({ block: 'center', behavior: 'smooth' }); }), name);
 }
 function __rgQuestsLeft(n) { return T7('Ще квестів: ' + n, 'Ещё квестов: ' + n, 'Quests to go: ' + n, 'Pozostało questów: ' + n, 'Misiones que faltan: ' + n, 'Quêtes restantes : ' + n, 'Noch Quests: ' + n); }
 __rgPage('pet', __rgPetPage);
@@ -167,7 +194,7 @@ async function __rgCampPage(t) {
       var x = q[0], k = q[1], own = s.camp >> k & 1, left = x.p - have;
       list.append(o('div', { class: 'rg-line' }, __rgIcon(k === 2 ? 'bulb' : k === 5 ? 'home' : k === 3 ? 'tree' : k === 4 ? 'telescope' : k === 1 ? 'bench' : 'tent'), o('span', { class: 'rg-line-t' }, o('b', { text: x.n() }), own ? '' : __rgBar(have / x.p)),
         own ? o('span', { class: 'rg-q-c rg-own', text: '✓' }) : o('button', { class: 'btn small ' + (left > 0 ? 'ghost' : 'primary'), type: 'button', 'aria-label': x.n() + ': ' + x.p + ' ' + __rgSparkWord(), onclick: async function () {
-          if (left > 0) { $(T7('Ще іскор: ' + left + '. Кожен квест дає одну.', 'Ещё искр: ' + left + '. Каждый квест даёт одну.', 'Sparks to go: ' + left + '. Each quest gives one.', 'Brakuje iskier: ' + left + '. Każdy quest daje jedną.', 'Faltan chispas: ' + left + '. Cada misión da una.', 'Étincelles manquantes : ' + left + '. Chaque quête en donne une.', 'Noch Funken: ' + left + '. Jede Quest gibt einen.')); return; }
+          if (left > 0) { $(__rgShort(left)); return; }
           this.disabled = true; await __rgSync(); if (__rg.saga.camp >> k & 1 || __rgSparks() < x.p) { draw(); return; }
           await __rgSagaSave({ camp: __rg.saga.camp | 1 << k, spent: __rg.saga.spent + x.p }); __rgSound(true); draw(k); stage.scrollIntoView({ block: 'center', behavior: 'smooth' });
         } }, M.sparkle(), o('span', { text: String(x.p) }))));
@@ -215,3 +242,8 @@ M.crown = function () { return nf('<path d="M248,80a28,28,0,1,0-51.12,15.77l-26.
 M.telescope = function () { return nf('<path d="M237.2,151.87v0a47.1,47.1,0,0,0-2.35-5.45L193.26,51.8a7.82,7.82,0,0,0-1.66-2.44,32,32,0,0,0-45.26,0A8,8,0,0,0,144,55V80H112V55a8,8,0,0,0-2.34-5.66,32,32,0,0,0-45.26,0,7.82,7.82,0,0,0-1.66,2.44L21.15,146.4a47.1,47.1,0,0,0-2.35,5.45v0A48,48,0,1,0,112,168V96h32v72a48,48,0,1,0,93.2-16.13ZM76.71,59.75a16,16,0,0,1,19.29-1v73.51a47.9,47.9,0,0,0-46.79-9.92ZM64,200a32,32,0,1,1,32-32A32,32,0,0,1,64,200ZM160,58.74a16,16,0,0,1,19.29,1l27.5,62.58A47.9,47.9,0,0,0,160,132.25ZM192,200a32,32,0,1,1,32-32A32,32,0,0,1,192,200Z"/>'); };
 M.tree = function () { return nf('<path d="M247.63,47.89a8,8,0,0,0-7.52-7.52c-51.76-3-93.32,12.74-111.18,42.22-11.8,19.49-11.78,43.16-.16,65.74a71.34,71.34,0,0,0-14.17,27L98.33,159c7.82-16.33,7.52-33.35-1-47.49-13.2-21.79-43.67-33.47-81.5-31.25a8,8,0,0,0-7.52,7.52c-2.23,37.83,9.46,68.3,31.25,81.5A45.82,45.82,0,0,0,63.44,176,54.58,54.58,0,0,0,87,170.33l25,25V224a8,8,0,0,0,16,0V194.51a55.61,55.61,0,0,1,12.27-35,73.91,73.91,0,0,0,33.31,8.4,60.9,60.9,0,0,0,31.83-8.86C234.89,141.21,250.67,99.65,247.63,47.89ZM47.81,155.6C32.47,146.31,23.79,124.32,24,96c28.32-.24,50.31,8.47,59.6,23.81,4.85,8,5.64,17.33,2.46,26.94L61.65,122.34a8,8,0,0,0-11.31,11.31l24.41,24.41C65.14,161.24,55.82,160.45,47.81,155.6Zm149.31-10.22c-13.4,8.11-29.15,8.73-45.15,2l53.69-53.7a8,8,0,0,0-11.31-11.31L140.65,136c-6.76-16-6.15-31.76,2-45.15,13.94-23,47-35.82,89.33-34.83C232.94,98.34,220.14,131.44,197.12,145.38Z"/>'); };
 M.bench = function () { return nf('<path d="M216,88.8V72a40,40,0,0,0-40-40H80A40,40,0,0,0,40,72V88.8a40,40,0,0,0,0,78.4V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V167.2a40,40,0,0,0,0-78.4ZM80,48h96a24,24,0,0,1,24,24V88.8A40.07,40.07,0,0,0,168,128H88A40.07,40.07,0,0,0,56,88.8V72A24,24,0,0,1,80,48ZM208.39,152H208a8,8,0,0,0-8,8v40H56V160a8,8,0,0,0-8-8h-.39A24,24,0,1,1,72,128v40a8,8,0,0,0,16,0V144h80v24a8,8,0,0,0,16,0V128a24,24,0,1,1,24.39,24Z"/>'); };
+M.bell = function () { return nf('<path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/>'); };
+M.scarf = function () { return nf('<path d="M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z"/>'); };
+M.beanie = function () { return nf('<path d="M224,162.16V144a96.18,96.18,0,0,0-72.34-93,28,28,0,1,0-47.32,0A96.18,96.18,0,0,0,32,144v18.16A16,16,0,0,0,24,176v32a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V176A16,16,0,0,0,224,162.16ZM116,36a12,12,0,1,1,12,12A12,12,0,0,1,116,36Zm12,28a80.09,80.09,0,0,1,80,80v16H48V144A80.09,80.09,0,0,1,128,64Zm-8,112v32H80V176Zm16,0h40v32H136Zm-96,0H64v32H40Zm176,32H192V176h24v32Z"/>'); };
+M.share = function () { return nf('<path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/>'); };
+M.image = function () { return nf('<path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/>'); };

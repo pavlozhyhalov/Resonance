@@ -6,6 +6,10 @@ const T = (...a) => `__rsT(${L7(...a)})`;
 const FAIL_LOAD = T('Не вдалося завантажити.', 'Не удалось загрузить.', 'Couldn’t load.', 'Nie udało się wczytać.', 'No se pudo cargar.', 'Chargement impossible.', 'Laden nicht möglich.');
 
 export const patches = [
+  // дихання й релаксація: герой і супутник дихають разом із тобою (src/calm.js)
+  [`S=o("div",{class:"wh-stage"},w,v,y,k),T=o(`, `S=o("div",{class:"wh-stage"},w,v,__rgBreathBox(y,r),k),T=o(`],
+  [`o("div",{class:"wh-config"},f,m,y)`, `o("div",{class:"wh-config"},f,m,y,__rg.on?__rgAmbRow():"")`],
+  [`t.append(o("div",{class:"cold-running"},o("div",{class:"cold-mode-tag",text:(opts.icon?opts.icon+" ":"")+opts.title}),`, `t.append(o("div",{class:"cold-running"},o("div",{class:"cold-mode-tag",text:__rg.on?opts.title:(opts.icon?opts.icon+" ":"")+opts.title}),`],
   // жодної мережі, service worker, відновлення пароля й push-підписки
   [`if("serviceWorker"in navigator){window.addEventListener("load"`, `if(!1){window.addEventListener("load"`],
   [`try{if(("serviceWorker"in navigator)&&window.Notification&&Notification.permission==="granted")__rsEnablePush()}catch(_e){}`, ''],
@@ -13,6 +17,8 @@ export const patches = [
   [`try{P.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){window.__rsRecovering=1;__rsShowReset()}})}catch(_e){}`, ''],
   [`ze.onChange(t=>{!t&&!__rsDemoActive()&&document.getElementById("view")&&ec()});`, ''],
   [`async list({from:t=null,to:e=null,limit:s=500}={})`, `async list({from:t=null,to:e=null,limit:s=1e6}={})`],
+
+  [`o("div",{class:"cold-ring-wrap"},S,o("div",{class:"cold-ring-center"},time,phase)),instr`, `o("div",{class:"cold-ring-wrap"+(__rg.on?" rg-rest":"")},__rgRestBox()||"",S,o("div",{class:"cold-ring-center"},time,phase)),instr`],
 
   // головна: без спільнот, «цікавих фактів» і AI-наставника; порада рахується на пристрої
   [`rate,__rsHabitsHome(),__rsCommHome(),__rsFactCard());`, `rate,__rsHabitsHome());`],

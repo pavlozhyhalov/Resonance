@@ -60,6 +60,36 @@ def owl_ch(P):
     C = np.tile(lin('#76594A'), (len(P), 1)); x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; r = np.hypot(x - .070, (z - .467) * .95); C = blend(C, ss(.086, .078, r) * (y < -.085), '#F4E4C4'); C = blend(C, (np.abs(r - .082) < .007) * (y < -.05) * 1., '#4A3428')
     return blend(C, (y < -.136) * (x < .028) * (z < .455) * 1., '#E89A2E')
 
+# речі супутника облягають саме його форму: оболонка навколо тіла й голови
+NECK = [lambda p: smin(cap(p, (0, .04, .19), (0, -.045, .37), .120, .080), ell(p, (0, -.105, .30), (.070, .050, .085)), .05), lambda p: ell(p, (0, -.01, .31), (.135, .115, .135)), lambda p: ell(p, (0, .01, .235), (.158, .145, .200))]
+PETF = [(fox_b, NECK[0], .350, .02), (bear_b, NECK[1], .368, .02), (owl_b, NECK[2], .342, .02)]; HATC = [(-.045, .592, .088), (-.03, .622, .098), (.005, .574, .100)]
+def front(i, z):   # де спереду поверхня на цій висоті
+    y = np.linspace(-.40, 0, 400); p = np.stack([y * 0, y, y * 0 + z], -1)[None]; d = PETF[i][1](p)[0]; return y[np.argmax(d < 0)]
+def scarf(i):
+    b, h, zn, k = PETF[i]
+    def f(p):
+        s = h(p); z = p[..., 2] - zn + .10 * p[..., 1]; rib = .0025 * np.sin(np.arctan2(p[..., 0], -p[..., 1]) * 34); d = smax(s - .030 - rib, np.abs(z) - .034, .024); q = p[..., 0] - .058 - .10 * (zn - p[..., 2])
+        t = smax(smax(b(p) - .026 - .0025 * np.sin(p[..., 0] * 260), np.abs(q) - .030, .012), np.abs(p[..., 2] - zn + .075) - .078, .010); t = smax(t, p[..., 1] + .03, .01); return smin(d, t, .012)
+    return f
+def scarfc(i):
+    zn = PETF[i][2]
+    def c(P): x, y, z = P.T; C = np.tile(lin('#C23B35'), (len(P), 1)); t = z < zn - .035; a = np.arctan2(x, -y); C = blend(C, (~t) * (np.sin(a * 7) > .55) * 1., '#FBEBD0'); return blend(C, t * (np.sin((z - zn) * 105) > .45) * 1., '#FBEBD0')
+    return c
+def band(i): b, h, zn, k = PETF[i]; return lambda p: smax(h(p) - .014, np.abs(p[..., 2] - zn + .10 * p[..., 1]) - .013, .008)
+def bellp(i):
+    zn = PETF[i][2] - .042; y = front(i, zn) - .026
+    return lambda p: smax(un([np.linalg.norm(p - V(0, y, zn), axis=-1) - .031, smax(np.linalg.norm(p[..., :2] - V(0, y), axis=-1) - .035, np.abs(p[..., 2] - zn) - .0045, .003), np.linalg.norm(p - V(0, y, zn + .034), axis=-1) - .010]), -box(p, (0, y - .02, zn - .022), (.0035, .03, .014), .002), .003)
+def beanie(i):
+    y, z, r = HATC[i]; T_ = rot('x', 10)
+    def f(p):
+        q = (p - V(0, y, z)) @ T_; a = np.arctan2(q[..., 0], q[..., 1]); d = smax(ell(q, (0, 0, 0), (r, r, r * .86)) - .0022 * np.sin(a * 26), -q[..., 2], .012); c = smax(np.abs(np.linalg.norm(q[..., :2], axis=-1) - r * .98) - .014 - .0025 * np.sin(a * 30), np.abs(q[..., 2] - .010) - .020, .010)
+        n = q - V(0, 0, r * .86 + .024); return un([smin(d, c, .006), np.linalg.norm(n, axis=-1) - .032 - .004 * np.sin(n[..., 0] * 260) * np.sin(n[..., 1] * 260) * np.sin(n[..., 2] * 260)])
+    return f
+def beaniec(i):
+    y, z, r = HATC[i]; T_ = rot('x', 10)
+    def c(P): q = (P - V(0, y, z)) @ T_; h = q[:, 2]; C = np.tile(lin('#2F6F8F'), (len(P), 1)); C = blend(C, (h < .031) * 1., '#FBEBD0'); C = blend(C, (h > .031) * (np.abs(h - .055) < .008) * 1., '#FBEBD0'); return blend(C, (h > r * .86 - .006) * 1., '#FBEBD0')
+    return c
+
 # ---------- тіні ----------
 def wob(p, a=.012): return a * np.sin(p[..., 0] * 9 + 1) * np.sin(p[..., 1] * 8) * np.sin(p[..., 2] * 10 + 2)
 def sh0(p):   # Відкладень: важкий, сонний, ковпак сповз
@@ -178,6 +208,8 @@ S2 = {
  'g7.steel': (blade, (.32, -.27, .94), (.42, -.23, 1.72), .0032, 1400, None), 'g7.gold': (hilt, (.23, -.29, .68), (.50, -.21, 1.0), .0042, 900, None), 'g7.strap': (grip, (.34, -.28, .72), (.40, -.22, .97), .0035, 500, None), 'g7.gem': (sgem, (.34, -.30, .93), (.40, -.24, .99), .003, 200, None),
  'g9.wing': (wing, (-1.05, .20, .55), (1.05, .62, 1.95), .0068, 9000, None),
 }
+for i_ in range(3):
+    S2.update({'pet%d.scarf' % i_: (scarf(i_), (-.24, -.30, .20), (.24, .24, .46), .0045, 2600, scarfc(i_)), 'pet%d.band' % i_: (band(i_), (-.22, -.26, .30), (.22, .22, .46), .004, 900, T('#B8322F')), 'pet%d.gold' % i_: (bellp(i_), (-.05, -.34, .24), (.05, -.05, .42), .0028, 900, None), 'pet%d.beanie' % i_: (beanie(i_), (-.14, -.18, .52), (.14, .16, .80), .0042, 2600, beaniec(i_))})
 def build2(n):
     f, lo, hi, s, t, c = S2[n]
     try: v, fc = mesh(f, lo, hi, s)
@@ -194,6 +226,6 @@ def merge(names, out, path):   # перебудова кількох части�
 def main2():
     names = [n for n in S2 if not sys.argv[1:] or any(n.startswith(a) for a in sys.argv[1:])]; path = os.environ.get('OUT') or os.path.join(HERE, '../../src/saga.bin')
     with ProcessPoolExecutor(4) as x: parts = list(x.map(build2, sorted(names, key=lambda n: S2[n][3])))
-    fresh = names; names, out, keep = merge(names, finish(parts, lambda n: n.split('.')[0]), path)
+    fresh = names; names, out, keep = merge(names, finish(parts, lambda n: n if n.split('.')[1] in ('scarf', 'band', 'gold', 'beanie') and n[0] == 'p' else n.split('.')[0]), path)
     save(names, out, path, {**{n: S2[n][5] for n in fresh if S2[n][5]}, **{k: v for k, v in keep.items() if v}}, V(-1.1, -.65, -.1), V(1.1, .65, 2.4))
 if __name__ == '__main__': main2()
