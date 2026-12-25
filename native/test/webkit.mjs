@@ -27,6 +27,8 @@ try {
   for (const r of ['shadow', 'camp', 'gear', 'chronicle', 'lands', 'land?id=0', 'home']) { await go(r); if (gl && r !== 'chronicle' && r !== 'lands') await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p2-' + r.split('?')[0]); }
   await p.waitForSelector('.rg-story'); ok(true, 'знахідка в далекій землі'); await p.click('.rg-story .btn.primary'); await p.waitForTimeout(600);
   await go('shadow'); await p.click('.rg-center .btn.primary'); await p.waitForFunction(() => / [2-5] \/ 15/.test(document.querySelector('.rg-center').innerText)); ok(true, 'тінь отримала світло');
+  await go('tower'); await p.click('.modal-overlay .btn.primary'); if (gl) await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p4-tower'); await p.click('.rg-center .btn.primary'); await p.waitForSelector('.rg-moves'); if (gl) await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p4-fight');
+  await p.click('.rg-move.hit'); await p.waitForTimeout(500); await p.locator('.rg-time').dispatchEvent('pointerdown'); await p.waitForFunction(() => { const [a, b] = document.querySelector('.rg-hp.foe small').innerText.split(' / '); return +a < +b; }); await shot('p4-hit'); ok(true, 'удар у бою зменшує сили суперника');
   const mode = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v);
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(true); ok(true, 'назад у гру');

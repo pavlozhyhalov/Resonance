@@ -123,21 +123,21 @@ function addSaga(geo) {   // супутники, тіні й речі: друг�
   R.saga = 1;
 }
 // боси: третій файл. Темна пелена спадає, коли прибуває світла: cm — від 0 (похмурий) до 1 (спокійний)
-function addBoss(geo) {
-  R.bosses = [0, 1, 2, 3, 4].map(i => {
-    const g = new Group(), b = new Group(), u = { cm: { value: 0 }, bh: { value: 0 } }, eye = mat({ color: '#120C0A', roughness: .08, clearcoat: 1, clearcoatRoughness: .04 }, 0, 'fine'), skin = mat({ roughness: [.9, .55, .92, .5, .6][i], sheen: .35, sheenRoughness: .5, sheenColor: new Color('#FFE9CC') }, [.5, .3, .8, .15, .35][i], 'fine'), f = skin.onBeforeCompile;
+function addBoss(geo, foe) {   // foe — противники походу (foe.bin): ті самі правила, номери після босів
+  R.bosses = R.bosses || []; (foe ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]).forEach(i => { R.bosses[i + (foe ? 5 : 0)] = (() => {
+    const g = new Group(), b = new Group(), u = { cm: { value: 0 }, bh: { value: 0 } }, eye = mat({ color: '#120C0A', roughness: .08, clearcoat: 1, clearcoatRoughness: .04 }, 0, 'fine'), skin = mat({ roughness: (foe ? [.8, .16, .42, .7, .6, .85] : [.9, .55, .92, .5, .6])[i], sheen: foe && i < 3 ? .1 : .35, sheenRoughness: .5, sheenColor: new Color('#FFE9CC') }, (foe ? [.4, 0, .25, .5, .3, .5] : [.5, .3, .8, .15, .35])[i], 'fine'), f = skin.onBeforeCompile;
     skin.onBeforeCompile = s => { f(s); s.uniforms.cm = u.cm; s.uniforms.bh = u.bh; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float cm;uniform float bh;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {float n=.62*(1.-clamp(rsP.z/1.9,0.,1.))+.38*rsN(rsP*3.6),w=smoothstep(cm*1.5-.3,cm*1.5,n);float e=smoothstep(.14,0.,abs(n-(cm*1.5-.15)))*step(.001,cm)*step(cm,.999);vec3 g=vec3(dot(diffuseColor.rgb,vec3(.33)));diffuseColor.rgb=mix(diffuseColor.rgb,mix(g,vec3(.10,.06,.22),.45)*vec3(.17,.14,.30),w);totalEmissiveRadiance+=vec3(1.,.66,.22)*(e*.55+bh*.5)+vec3(.10,.05,.24)*w*.22;}`); }; skin.customProgramCacheKey = () => 'boss' + i;
-    b.rotation.x = -Math.PI / 2; g.add(b); g.visible = false; R.sc.add(g); const s = R.sh.clone(); s.position.set(0, .003, 0); s.scale.set([2.1, 2.3, 2.1, 2.3, 2.2][i], 1.9, 1); g.add(s); g.userData = { b, u, eye, rune: null };
+    b.rotation.x = -Math.PI / 2; g.add(b); g.visible = false; R.sc.add(g); const s = R.sh.clone(); s.position.set(0, .003, 0); s.scale.set((foe ? [2, 2.2, 1.7, 1.9, 1.7, 2.1] : [2.1, 2.3, 2.1, 2.3, 2.2])[i], 1.9, 1); g.add(s); g.userData = { b, u, eye, skin, rune: null };
     const rune = mat({ color: '#0E2A38', roughness: .4, emissive: new Color('#58D8FF'), emissiveIntensity: 1 }, 0, 'fine');
-    Object.keys(geo).filter(n => n.startsWith('b' + i)).forEach(n => { const k = n.split('.')[1], q = new Mesh(geo[n], k === 'body' ? skin : k === 'eye' ? eye : k === 'shine' ? R.M.shine : rune); q.frustumCulled = false; q.castShadow = q.receiveShadow = k === 'body'; if (k === 'shine') g.userData.shine = q; if (k === 'rune') g.userData.rune = rune; b.add(q); }); return g;
-  });
+    Object.keys(geo).filter(n => n.startsWith((foe ? 'f' : 'b') + i)).forEach(n => { const k = n.split('.')[1], q = new Mesh(geo[n], k === 'body' ? skin : k === 'eye' ? eye : k === 'shine' ? R.M.shine : rune); q.frustumCulled = false; q.castShadow = q.receiveShadow = k === 'body'; if (k === 'shine') g.userData.shine = q; if (k === 'rune') g.userData.rune = rune; b.add(q); }); return g;
+  })(); });
 }
 function giants(o, t) {
   if (!R.bosses) return; const sd = o.shade || {}, at = sd.b;
-  R.bosses.forEach((g, i) => { g.visible = at === i; if (!g.visible) return; const c = Math.min(1, (sd.calm || 0) + (1 - (sd.calm || 0)) * (sd.k || 0)), h = sd.h || 0, u = g.userData, f = i === 3 ? .10 + .05 * Math.sin(t * .9) : 0, joy = sd.k ? Math.abs(Math.sin(t * 5)) * .05 * (i === 2 ? .4 : 1) : 0, br = o.still ? 0 : Math.sin(t * 1.25);
+  R.bosses.forEach((g, i) => { if (!g) return; g.visible = at === i; if (!g.visible) return; const c = Math.min(1, (sd.calm || 0) + (1 - (sd.calm || 0)) * (sd.k || 0)), h = sd.h || 0, u = g.userData, f = i === 3 ? .10 + .05 * Math.sin(t * .9) : 0, joy = sd.k ? Math.abs(Math.sin(t * 5)) * .05 * (i === 2 ? .4 : 1) : 0, br = o.still ? 0 : Math.sin(t * 1.25);
     g.scale.setScalar(sd.s || 1); g.position.set(sd.x == null ? .8 : sd.x, f + joy + h * .02 * Math.sin(t * 60), sd.z == null ? -.8 : sd.z); g.rotation.set(0, (sd.turn == null ? -.4 : sd.turn) + (o.still ? 0 : .04 * Math.sin(t * .6)), o.still ? 0 : .012 * Math.sin(t * .8)); u.b.scale.set(1 + .008 * br, 1 + .008 * br, 1 + .014 * br);
-    u.u.cm.value = c; u.u.bh.value = h; u.eye.color.set('#120C0A'); u.eye.emissive.set(c < 1 ? '#B06CFF' : '#000000').lerp(new Color('#FFC860'), c < 1 ? c : 0); u.eye.emissiveIntensity = c < 1 ? 1.7 : 0; u.shine.visible = c >= 1; if (u.rune) u.rune.emissiveIntensity = (.25 + 1.5 * c) * (1 + .15 * Math.sin(t * 2)); });
+    u.skin.color.set(sd.tint || '#FFFFFF'); u.u.cm.value = c; u.u.bh.value = h; u.eye.color.set('#120C0A'); u.eye.emissive.set(c < 1 ? '#B06CFF' : '#000000').lerp(new Color('#FFC860'), c < 1 ? c : 0); u.eye.emissiveIntensity = c < 1 ? 1.7 : 0; u.shine.visible = c >= 1; if (u.rune) u.rune.emissiveIntensity = (.25 + 1.5 * c) * (1 + .15 * Math.sin(t * 2)); });
 }
 function owlEye() { const m = mat({ roughness: .1, clearcoat: 1, clearcoatRoughness: .04 }, 0, 'fine'), f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '{float d=length(vec2(abs(rsP.x)-.070,rsP.z-.472)),w=max(fwidth(d),.0004);diffuseColor.rgb=mix(vec3(.012,.008,.007),mix(vec3(.95,.42,.05),vec3(.30,.09,.02),smoothstep(.030,.044,d)),smoothstep(.0255-w,.0255+w,d));}'); }; m.customProgramCacheKey = () => 'owl'; return m; }
 function dress(s) {
@@ -186,7 +186,7 @@ function blaze(n, t, x, z) {
 const FRAMES = { full: [.985, 2.10, .985], card: [.88, 1.92, 1.02], face: [1.50, .78, 1.52], tall: [1.10, 2.42, 1.10], pet: [.35, .88, .42], shade: [1.0, 2.35, 1.05], chip: [1.60, .96, 1.62] };
 const LIGHT = [['#FFEACF', '#C4D4F8'], ['#FFEBD2', '#C6D6FF'], ['#FFF1E2', '#CAD8FF'], ['#FFDCCB', '#CDC6FF'], ['#FFE4BC', '#D8CCF4'], ['#FFEACF', '#C4D4F8'], ['#E4F6E0', '#BCD0FF'], ['#FFEFD6', '#C6D6FF'], ['#DAD2FF', '#BDB4FF'], ['#FFF4E0', '#CCD8FF'], ['#FFD8B8', '#FFC2B0']], RIM = [['#CFF0D8', '#7FB8D8'], ['#BFE3FF', '#8FB4FF'], ['#CFE4FF', '#9CBcFF'], ['#C8B6FF', '#8F9CFF'], ['#FFE0A0', '#FFC878'], ['#CFF0D8', '#7FB8D8'], ['#8FF0D8', '#7CE0E8'], ['#BFF0FF', '#8FC4FF'], ['#B8A0FF', '#A48CFF'], ['#CFE6FF', '#A0BCFF'], ['#FF9A58', '#FF7A48']];
 function draw(s, o, w, h, px) {
-  if (setup().lost) { const old = R.r; R = null; setup(); if (model.saga) addSaga(model.saga); if (model.boss) addBoss(model.boss); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
+  if (setup().lost) { const old = R.r; R = null; setup(); if (model.saga) addSaga(model.saga); if (model.boss) addBoss(model.boss); if (model.foe) addBoss(model.foe, 1); old.dispose(); }   // iOS забрав графічну памʼять у фоні — будуємо заново
   const { r, sc, spin, head, eyes, sh, key, rim, floor } = R, cam = R.cam || (R.cam = new PerspectiveCamera(24, 1, .1, 30)), t = o.t || 0, reg = o.reg || 0, n = o.dark ? 1 : 0, scene = o.frame === 'scene';
   dress(s); beasts(s, o, t); giants(o, t); snowfall(o, t, scene); const br = o.breath || 0; spin.scale.set(1 + .014 * br, 1 + .016 * br, 1 + .03 * br); time.value = t; wind.value = o.wind == null ? 1 : o.wind; step.value = o.step || 0; spin.visible = !o.empty; spin.rotation.y = o.turn || 0; spin.position.set(o.x || 0, o.y || 0, 0); sh.position.x = floor.position.x = o.x || 0; sh.visible = !o.empty && o.frame !== 'face'; floor.visible = scene && !o.empty; blaze(scene ? o.fire : null, t, o.fx == null ? .92 : o.fx, o.fz == null ? .42 : o.fz);
   sc.environmentIntensity = [.66, .46][n]; key.intensity = [2.9, 2.1][n]; key.color.set(LIGHT[reg][n]); rim.color.set(RIM[reg][n]); rim.intensity = [2.4, 3][n]; key.position.x = -1.7 + (o.x || 0); key.target.position.x = o.x || 0;
@@ -223,6 +223,13 @@ function paint(v, now) {
   if (v.br) { const b = v.br, k = Math.min(1, (now - b.t) / b.d), z = k * k * (3 - 2 * k); o.breath = v.lung = b.a + (b.b - b.a) * z; } else if (o.zen && !q) o.breath = .5 - .5 * Math.cos(now / 1600);
   if (v.joy) { if (now - v.joy < 1800) o.cheer = 1; else v.joy = 0; }
   if (o.shade) { const d = o.shade = Object.assign({}, v.o.shade); if (v.hit && !q) { const T = (now - v.hit.t) / 1000, n = v.hit.n, L = n * .32 + 1; d.fly = []; let hs = 0; for (let i = 0; i < n; i++) { const f = (T - .35 - i * .32) / .7; d.fly.push(f > 0 && f < 1.15 ? Math.min(f, 1.15) : null); const e = f - .95; if (e > 0) hs = Math.max(hs, Math.exp(-e * 5)); } d.h = hs; if (v.hit.to != null && !v.hit.kill) { const z = Math.max(0, Math.min(1, (T - .9) / L)); d.calm = v.o.shade.calm = v.hit.from + (v.hit.to - v.hit.from) * z; } if (T > L + .3 && !v.hit.told) { v.hit.told = 1; if (v.hit.done) v.hit.done(); } if (v.hit.kill) { d.k = Math.max(0, Math.min(1, (T - L - .3) / 2.4)); o.cheer = d.k > .5; } else if (T > L + 1.4) v.hit = 0; } }
+  if (v.act) {   // бій: випад героя (hit), сяйво думки (mind), випад суперника (foe), те саме, але відбите (block)
+    const a = v.act, T = (now - a.t) / 1000, hero = a.k === 'hit', mind = a.k === 'mind', at = mind ? .72 : .30, e = T < at ? Math.pow(T / at, 1.6) : Math.max(0, 1 - (T - at) / .42), hs = T > at ? Math.exp(-(T - at) * 6) : 0, d = o.shade || {};
+    if (hero) { o.x += .78 * e; o.y = .16 * Math.sin(Math.PI * Math.min(1, T / at)) * (T < at ? 1 : 0); o.turn += .5 * e; d.h = hs; d.x += .16 * hs; }
+    else if (mind) { d.fly = [0, .06, .12].map(k => { const f = (T - k) / .66; return f > 0 && f < 1.1 ? f : null; }); d.h = hs; d.x += .10 * hs; o.y = .05 * Math.sin(Math.PI * Math.min(1, T / .4)); }
+    else { d.x -= .86 * e; d.z = (d.z || 0) + .35 * e; const b = a.k === 'block' ? .3 : 1; o.x -= .22 * hs * b; o.turn -= .5 * hs * b; }
+    if (T > at && !a.told) { a.told = 1; a.done(); } if (T > at + .75) v.act = 0;
+  }
   draw(v.state, o, w, h, px); const c = v.cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(R.r.domElement, 0, 0, W, H, 0, 0, W, H); v.el.classList.add('ready');
 }
 const lag = { n: 0, ms: 33 };   // телефон не встигає — малюємо менш чітко, зате плавно
@@ -237,13 +244,14 @@ window.RS3D = {
   init: src => model ? Promise.resolve() : loadModel(src).then(m => { model = m; setup(); }),
   more: src => { if (!model.wait) { model.wait = loadModel(src).then(m => { model.saga = m.geo; addSaga(m.geo); cache.clear(); live.forEach(v => { v.dirty = 1; }); }); model.wait.catch(() => { model.wait = null; }); } return model.wait; },
   boss: src => { if (!model.big) { model.big = loadModel(src).then(m => { model.boss = m.geo; addBoss(m.geo); cache.clear(); live.forEach(v => { v.dirty = 1; }); }); model.big.catch(() => { model.big = null; }); } return model.big; },
+  foe: src => { if (!model.fw) { model.fw = loadModel(src).then(m => { model.foe = m.geo; addBoss(m.geo, 1); cache.clear(); live.forEach(v => { v.dirty = 1; }); }); model.fw.catch(() => { model.fw = null; }); } return model.fw; },
   item(i, w, h) { const k = 'item' + i + w; if (cache.has(k)) return cache.get(k); if (R.lost) draw({ look: {}, path: 0, tier: 0 }, {}, w, h, 2); item(i, w, h); const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(R.r.domElement, 0, 0); const u = c.toDataURL('image/png'); cache.set(k, u); return u; },
   mount(el, state, o) {
     const cv = document.createElement('canvas'), v = { el, cv, state, o: o || {}, turn: (o && o.rest) || 0, rest: (o && o.rest) || 0, speed: 0, seen: 1, dirty: 1 }; cv.className = 'rg-cv'; cv.setAttribute('aria-hidden', 'true'); el.append(cv);
     if (v.o.spin) { let x = 0; cv.style.touchAction = 'pan-y'; cv.onpointerdown = e => { v.drag = 1; x = e.clientX; v.speed = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) { } }; cv.onpointermove = e => { if (!v.drag) return; const d = (e.clientX - x) * .012; x = e.clientX; v.turn += d; v.speed = d; }; cv.onpointerup = cv.onpointercancel = () => { v.drag = 0; }; }
     if (window.IntersectionObserver) new IntersectionObserver(e => { v.seen = e[e.length - 1].isIntersecting; }).observe(el);
     live.add(v); if (el.isConnected) paint(v, performance.now()); if (!raf) raf = requestAnimationFrame(tick);
-    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, breath(b, sec) { v.br = { a: v.lung || 0, b, t: performance.now(), d: Math.max(200, sec * 1000) }; }, cheer() { if (!still()) v.joy = performance.now(); }, strike(n, kill, done, to) { if (still()) { if (to != null) v.o.shade.calm = to; if (kill) v.o.shade.k = 1; v.dirty = 1; if (done) done(); } else v.hit = { t: performance.now(), n: Math.min(5, n), kill, done, to, from: v.o.shade.calm || 0 }; }, view: v };
+    return { set(s) { v.state = s; v.dirty = 1; }, hop() { v.speed = .32; }, breath(b, sec) { v.br = { a: v.lung || 0, b, t: performance.now(), d: Math.max(200, sec * 1000) }; }, cheer() { if (!still()) v.joy = performance.now(); }, strike(n, kill, done, to) { if (still()) { if (to != null) v.o.shade.calm = to; if (kill) v.o.shade.k = 1; v.dirty = 1; if (done) done(); } else v.hit = { t: performance.now(), n: Math.min(5, n), kill, done, to, from: v.o.shade.calm || 0 }; }, act(k, done) { if (still() || !v.seen || document.hidden) done(); else v.act = { k, done, t: performance.now() }; }, view: v };
   },
   shot(state, w, h, frame, o) {
     const k = JSON.stringify([state, w, h, frame, o]); if (cache.has(k)) return cache.get(k); draw(state, Object.assign({ frame, still: 1, turn: .32, wind: 0, t: 0 }, o), w, h, 2);

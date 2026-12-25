@@ -5,7 +5,7 @@
 var __rgNeed = [9, 9, 9, 12, 12, 12, 15, 15, 15, 15], __rgDeedLight = 3, __rgWinSparks = 5;
 function __rgSagaClean(s) {
   s = s && typeof s === 'object' ? s : {}; var day = function (v) { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; };
-  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7), b: __rgInt(s.b, 5), bu: __rgInt(s.bu, 24), land: s.land === 0 ? 0 : __rgInt(s.land, 4) || -1, find: __rgInt(s.find, 32767), fd: day(s.fd) };
+  return { i: __rgInt(s.i, 9999), l: __rgInt(s.l, 99999), u: __rgInt(s.u, 15), d: day(s.d), deed: typeof s.deed === 'string' ? s.deed.slice(0, 80) : '', dd: day(s.dd), bonus: __rgInt(s.bonus, 99999), spent: __rgInt(s.spent, 99999), camp: __rgInt(s.camp, 63), own: __rgInt(s.own, 7), b: __rgInt(s.b, 5), bu: __rgInt(s.bu, 24), land: s.land === 0 ? 0 : __rgInt(s.land, 4) || -1, find: __rgInt(s.find, 32767), fd: day(s.fd), ps: __rgInt(s.ps, 32767), pw: __rgInt(s.pw, 9999), pm: __rgInt(s.pm, 9999), pd: day(s.pd), w: __rgInt(s.w, 9999) };
 }
 async function __rgSagaSave(p) { __rg.saga = Object.assign({}, __rg.saga, p); await Y.save({ saga: __rg.saga }); }
 function __rgWon() { return Math.min(10, (__rg.saga || {}).i || 0); }
@@ -33,6 +33,7 @@ function __rgItemPic(i, w, h) {
   }); }).catch(function () { b.append(M[__rgItems[i].icon]()); });
   return b;
 }
+function __rgFoeBin() { return __rgMore().then(function (R) { return R.foe('3d/foe.bin?h=__3D_V__').then(function () { return R; }); }); }   // противники
 function __rgBig() { return __rgMore().then(function (R) { return R.boss('3d/boss.bin?h=__3D_V__').then(function () { return R; }); }); }   // боси
 function __rgMore() { return __rg3d().then(function (R) { return R.more('3d/saga.bin?h=__3D_V__').then(function () { return R; }); }); }
 
@@ -211,7 +212,7 @@ function __rgMedals(st) {
   var d = st.will.activeDays, n = st.stat, q = __rg.quests, s = __rg.saga, camp = [0, 1, 2, 3, 4, 5].filter(function (k) { return s.camp >> k & 1; }).length, know = n.knowledge.min + n.craft.min;
   var days = function (k) { return T7('Днів практики: ' + k, 'Дней практики: ' + k, 'Practice days: ' + k, 'Dni praktyki: ' + k, 'Días de práctica: ' + k, 'Jours de pratique : ' + k, 'Übungstage: ' + k); }, quests = function (k) { return T7('Квестів: ' + k, 'Квестов: ' + k, 'Quests: ' + k, 'Questy: ' + k, 'Misiones: ' + k, 'Quêtes : ' + k, 'Quests: ' + k); };
   var hrs = function (i, k) { return __rgStats[i].name() + ': ' + T7(k + ' год', k + ' ч', k + ' h', k + ' godz.', k + ' h', k + ' h', k + ' Std.'); }, sh = function (k) { return T7('Тіней: ' + k, 'Теней: ' + k, 'Shadows: ' + k, 'Cienie: ' + k, 'Sombras: ' + k, 'Ombres : ' + k, 'Schatten: ' + k); };
-  return [['compass', days(1), d, 1], ['compass', days(7), d, 7], ['sparkle', quests(10), q, 10], ['ghost', sh(1), s.i, 1], ['breath', hrs(0, 5), n.calm.min, 300], ['fitness', hrs(1, 10), n.exercise.min, 600], ['book', hrs(2, 10), n.knowledge.min, 600], ['craft', hrs(3, 10), n.craft.min, 600], ['compass', days(30), d, 30], ['sparkle', quests(100), q, 100], ['ghost', sh(10), s.i, 10], ['tent', __rgCampWord() + ': 6 / 6', camp, 6], ['island', __rgLandsWord() + ': 5 / 5', s.b, 5], ['diamond', __rgFindsWord() + ': 15 / 15', __rgFound(), 15]].map(function (x) { return { icon: x[0], name: x[1], k: Math.min(1, x[2] / x[3]) }; });
+  return [['compass', days(1), d, 1], ['compass', days(7), d, 7], ['sparkle', quests(10), q, 10], ['ghost', sh(1), s.i, 1], ['breath', hrs(0, 5), n.calm.min, 300], ['fitness', hrs(1, 10), n.exercise.min, 600], ['book', hrs(2, 10), n.knowledge.min, 600], ['craft', hrs(3, 10), n.craft.min, 600], ['compass', days(30), d, 30], ['sparkle', quests(100), q, 100], ['ghost', sh(10), s.i, 10], ['tent', __rgCampWord() + ': 6 / 6', camp, 6], ['island', __rgLandsWord() + ': 5 / 5', s.b, 5], ['diamond', __rgFindsWord() + ': 15 / 15', __rgFound(), 15], ['star', __rgGameList[0].n() + ': 15 / 15', __rgBits(s.ps), 15], ['crown', __rgTowerWord() + ': 30 / 30', s.w, 30]].map(function (x) { return { icon: x[0], name: x[1], k: Math.min(1, x[2] / x[3]) }; });
 }
 async function __rgChroniclePage(t) {
   var st = await Ts(), list = __rgMedals(st), won = list.filter(function (x) { return x.k >= 1; }).length, grid = o('div', { class: 'rg-medals' }), all = false;
