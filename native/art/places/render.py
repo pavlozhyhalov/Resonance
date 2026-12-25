@@ -402,11 +402,14 @@ def place9():   # Летючі острови
         y = random.uniform(-3.7, 2.8); x = random.uniform(-1, 1) * ((y + 5) * .42 + .4)
         if y > edge(x) - .08 or (abs(x) < .75 and y < .9 and random.random() < .8): continue
         inst(random.choice(T_), (x, y, hf(x, y) - .01), random.uniform(.5, 1.), random.uniform(0, 6.28))
-    flowers(hf, 60, ['#FFFFFF', '#FFD86A', '#9AC8FF'], lambda x, y: y > edge(x) - .15); m = [material('leaf', tinted([(0, '#5FB05A'), (.5, '#8CCB5C'), (1, '#C8E878')]), .8, 1, .3, 8), material('bark', BARK, .95, 1, .6)]; B = [bushtree(60 + i, m) for i in range(3)]; P_ = [pine(i, [material('pine', tinted(PINE), .85, 1, .35, 9), m[1]]) for i in range(2)]; wf = material('wfl', '#E8F8FF', .2, .8, .2, 4, ('#CFEFFF', .55))
+    flowers(hf, 60, ['#FFFFFF', '#FFD86A', '#9AC8FF'], lambda x, y: y > edge(x) - .15); m = [material('leaf', tinted([(0, '#5FB05A'), (.5, '#8CCB5C'), (1, '#C8E878')]), .8, 1, .3, 8), material('bark', BARK, .95, 1, .6)]; B = [bushtree(60 + i, m) for i in range(3)]; P_ = [pine(i, [material('pine', tinted(PINE), .85, 1, .35, 9), m[1]]) for i in range(2)]; wf = material('wfl', noisy([(.32, '#7FB8E0'), (.50, '#BFE4F8'), (.66, '#FFFFFF')], 3.2, 6., (5, 5, .35)), .3, .8, .5, 6, ('#BFE0FF', .22)); mist = material('mst', '#EAF6FF', 1., .8)
     for i, (x, y, z, r_, s_) in enumerate(((-3.7, 8.5, .55, 1.7, 1), (3.6, 10.5, 1.5, 2.1, 1), (-1.0, 17, 2.9, 2.0, 1), (7.4, 21, 3.6, 3.0, 1.4), (-8.6, 22, 3.4, 3.4, 1.5), (2.4, 30, 5.2, 3.2, 1.6), (-3.6, 40, 7.4, 4.0, 2))):
         isle(x, y, z, r_, i * 3.1, gm, rm)
         for k, (dx, dy) in enumerate(((-.42, .1), (.38, .25), (.05, .45))): a, b = (B[(i + k) % 3] if k != 1 else P_[i % 2]); q = (.34 if k != 1 else .42) * r_; [inst(e_, (x + dx * r_, y + dy * r_, z + .04 * r_), q, k + i) for e_ in (a, b)]
-        if i in (1, 3, 4): fx = x - .62 * r_; o = obj('wf', [(fx + sx * .13 * r_, y - .72 * r_ - .10 * r_ * math.sin(t * 1.5), z - .02 * r_ - 2.5 * r_ * t * t) for t in np.linspace(0, 1, 16) for sx in np.linspace(-1, 1, 7)], [(j * 7 + k, j * 7 + k + 1, (j + 1) * 7 + k + 1, (j + 1) * 7 + k) for j in range(15) for k in range(6)], wf)
+        if i in (1, 3, 4):   # водоспад: струмені різної довжини, що розсипаються туманом
+            fx = x - .55 * r_; W_ = 21
+            obj('wf', [(fx + sx * r_ * (.15 + .10 * t) + .015 * r_ * math.sin(sx * 9 + t * 5), y - .78 * r_ - .16 * r_ * math.sin(min(1, t * 3) * 1.57) - .05 * r_ * math.cos(sx * 11) * (1 - .4 * t) - .05 * r_ * math.cos(sx * 1.5), z + .015 * r_ - (1.9 + .22 * math.sin(sx * 7 + i)) * r_ * t * t) for t in np.linspace(0, 1, 24) for sx in np.linspace(-1, 1, W_)], [(j * W_ + k, j * W_ + k + 1, (j + 1) * W_ + k + 1, (j + 1) * W_ + k) for j in range(23) for k in range(W_ - 1)], wf)
+            for k in range(9): ball((fx + r_ * .32 * math.sin(k * 2.4), y - .95 * r_, z - r_ * (1.82 + .10 * math.cos(k * 3.1))), r_ * (.13 + .05 * math.sin(k * 5)), mist)
     wd = material('wd', noisy([(.3, '#7A5234'), (.7, '#B08258')], 5., 5., (2, 2, .4)), .85, 1, .5); rope = material('rp', '#C8AC78', .9)   # місток
     A_, B_ = Vector((-1.35, 2.35, .02)), Vector((-2.95, 7.1, .62)); at = lambda t: A_.lerp(B_, t) - Vector((0, 0, .22 * math.sin(math.pi * t)))
     for i in range(27): p = at(i / 26); cube((p.x, p.y, p.z), (.36, .070, .018), wd, math.atan2(B_.y - A_.y, B_.x - A_.x) - math.pi / 2, .006)
