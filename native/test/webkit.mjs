@@ -23,7 +23,7 @@ try {
   for (const [i, r] of ['breathing', 'yoga', 'calendar', 'map'].entries()) { await go(r); await shot(`${i + 3}-${r}`); }
   await go('breathing'); ok(/\/3d\/1[dn]\.webp/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.page-head')).backgroundImage)), 'шапка розділу');
   const mode = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v);
-  await p.click('.topbar .rg-switch'); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
-  await p.click('.topbar .rg-switch'); await mode(true); ok(true, 'назад у гру');
+  await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
+  await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(true); ok(true, 'назад у гру');
 } catch (e) { ok(false, String(e.stack).slice(0, 700)); await shot('fail').catch(() => {}); }
 ok(!errs.length, 'без помилок: ' + errs); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

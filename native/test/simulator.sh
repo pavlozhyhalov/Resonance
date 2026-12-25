@@ -41,7 +41,7 @@ C=$(xcrun simctl get_app_container "$DEV" $ID data)/Library/resonance
 xcrun simctl terminate "$DEV" $ID || true
 mkdir -p "$C"; rm -f "$C"/data-*.json; python3 - "$HERE/fixture.json" "$C/data-a.json" <<'P'
 import json, sys
-d = json.load(open(sys.argv[1])); d['local'].pop('rs_fp')   # налаштування відрізняються від збережених → застосунок має записати новий файл
+d = json.load(open(sys.argv[1])); [r['data'].pop('quest') for r in d['tables']['settings']]   # квестів дня ще немає → застосунок має вибрати їх і записати новий файл
 json.dump(d, open(sys.argv[2], 'w'), ensure_ascii=False)
 P
 BEFORE=$(data)
