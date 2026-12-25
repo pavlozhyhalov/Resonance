@@ -130,7 +130,7 @@ body{-webkit-touch-callout:none}
 @keyframes rgWalk{0%{transform:translateX(-90px)}20%{transform:translate(-68px,-7px)}40%{transform:translateX(-46px)}60%{transform:translate(-24px,-6px)}100%{transform:none}}
 @keyframes rgFly{0%,100%{opacity:.1;transform:none}50%{opacity:1;transform:translate(7px,-11px)}}
 @keyframes rgBlink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
-@media (max-width:350px){.rg-stats{grid-template-columns:repeat(2,1fr)}.rg-node-t{max-width:116px;font-size:13px}.rg-region .rg-region-t{font-size:14px}}
+@media (max-width:350px){.rpg .rg-tile{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.rg-stats{grid-template-columns:repeat(2,1fr)}.rg-node-t{max-width:116px;font-size:13px}.rg-region .rg-region-t{font-size:14px}}
 @media (min-width:700px){.rg-map{margin:0;border:2px solid var(--gold);border-radius:16px;overflow:hidden}}
 /* перемикач вигляду */
 .rg-switch{display:inline-flex;align-items:center;gap:8px;min-width:36px;height:36px;justify-content:center;margin-right:6px;border:1px solid var(--line-strong);border-radius:11px;background:var(--card);color:var(--ink-dim);font-size:13px;font-weight:600}

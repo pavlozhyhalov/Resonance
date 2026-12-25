@@ -93,7 +93,7 @@ function __rgSagaCard(will) {   // картка на головній: спер�
 async function __rgShadowPage(t) {
   var st = await Ts(), reg = __rgTier(st.will.level), c = __rgShadeNow(), busy = false;
   __rgHead(t, c ? __rgShadeName(c.i) : __rgShadeWord(), c ? __rgShades[c.m][1]() : '');
-  var scene = __rgScene('rg-stage rg-duel', { reg: reg, tier: reg, x: -.62, turn: .55, petX: -1.12, petZ: .30, petTurn: .5, z: 1, px: .5, py: .93, shade: c ? { i: c.m, x: .66, z: -.15, s: c.i >= 5 ? 1.02 : .92 } : null });
+  var scene = __rgScene('rg-stage rg-duel', { reg: reg, tier: reg, x: -.62, turn: .55, petX: -1.12, petZ: .30, petTurn: .5, z: 1, px: .5, py: .93, shade: c ? { i: c.m, x: .66, z: -.15, s: c.i < 5 ? .92 : c.m === 4 ? .97 : 1.02 } : null });
   t.append(scene);
   if (!c) { t.append(o('div', { class: 'card rg-center' }, o('p', { text: __rgGone() }), o('button', { class: 'btn primary block', onclick: function () { C('chronicle'); }, text: __rgChronicleWord() }))); return; }
   var bar = o('div', {}), send = o('button', { class: 'btn primary block', onclick: strike });
@@ -102,7 +102,7 @@ async function __rgShadowPage(t) {
     if (busy) return; if (!c.send) { C('home'); return; } busy = true;
     var n = c.send, kill = c.u + n >= c.need, s = __rg.saga, i = s.i;   // спершу записуємо, потім показуємо: закритий застосунок нічого не втратить
     if (kill) await __rgSagaSave({ i: i + 1, l: s.l - n, u: 0, d: X(), bonus: s.bonus + (i >= 10 ? __rgWinSparks : 0) }); else await __rgSagaSave({ l: s.l - n, u: s.u + n });
-    c.u += n; c.send = 0; draw(); __rgSound(false);
+    c.u += n; c.send = 0; draw(); if (kill) send.remove(); __rgSound(false);
     scene.strike(n, kill, function () { if (!kill) { busy = false; draw(); return; } __rgSound(true); setTimeout(function () { if (scene.isConnected) __rgVictory(i); }, scene.live() ? 2300 : 300); });
   }
   draw(); t.append(o('div', { class: 'card rg-center' }, bar, send, o('div', { class: 'rg-prize' }, c.item >= 0 ? __rgItemPic(c.item, 56, 56) : __rgIcon('sparkle'), o('span', { text: __rgPrize(c.item) }))), __rgDeedCard(c, function () { var k = __rgShadeNow(); if (k) { c.send = k.send; draw(); } }));

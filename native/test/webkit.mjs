@@ -22,6 +22,9 @@ try {
   if (gl) await p.waitForSelector('.rg-home .rg-3d.ready'); ok(true, 'головна з героєм'); await p.waitForTimeout(3000); await shot('2-home');
   for (const [i, r] of ['breathing', 'yoga', 'calendar', 'map'].entries()) { await go(r); await shot(`${i + 3}-${r}`); }
   await go('breathing'); ok(/\/3d\/1[dn]\.webp/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.page-head')).backgroundImage)), 'шапка розділу');
+  await p.evaluate(async () => { const s = (await RSL.client.from('settings').select('data').maybeSingle()).data.data; Object.assign(s.hero, { pet: 0, gear: [2, 3, -1, -1] }); s.saga = { i: 4, l: 2, u: 0, camp: 63 }; await RSL.client.from('settings').upsert({ data: s }, { onConflict: 'user_id' }); await RSL.flush(); });
+  for (const r of ['shadow', 'camp', 'gear', 'chronicle']) { await go(r); if (gl && r !== 'chronicle') await p.waitForSelector('#view .rg-3d.ready'); await p.waitForTimeout(1500); await shot('p2-' + r); }
+  await go('shadow'); await p.click('.rg-center .btn.primary'); await p.waitForFunction(() => / [2-5] \/ 12/.test(document.querySelector('.rg-center').innerText)); ok(true, 'тінь отримала світло');
   const mode = v => p.waitForFunction(v => document.querySelector('.topbar') && document.documentElement.classList.contains('rpg') === v, v);
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(false); ok(true, 'звичайний вигляд'); await go('home'); await shot('7-classic');
   await Promise.all([p.waitForEvent('load'), p.click('.topbar .rg-switch')]); await mode(true); ok(true, 'назад у гру');

@@ -1,4 +1,4 @@
-// Перевірка застосунку iOS у Chromium: node test/run.mjs [--shots] [--only=crawl|data|game] [--langs=uk,en]   (частини можна пускати паралельно)
+// Перевірка застосунку iOS у Chromium: node test/run.mjs [--shots] [--only=crawl|data|game|saga] [--langs=uk,en]   (частини можна пускати паралельно)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

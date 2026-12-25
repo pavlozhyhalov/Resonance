@@ -20,7 +20,7 @@ jobs:
     strategy:   # кожна частина — на своїй машині: 3D малює процесор, і разом вони заважають одна одній
       fail-fast: false
       matrix:
-        t: ['run.mjs --only=game', 'run.mjs --only=data', 'run.mjs --only=crawl', 'site.mjs']
+        t: ['run.mjs --only=game', 'run.mjs --only=saga', 'run.mjs --only=data', 'run.mjs --only=crawl', 'site.mjs']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

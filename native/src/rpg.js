@@ -252,7 +252,7 @@ function __rgStatRow(st) {
 /* ---------- сторінка героя ---------- */
 async function __rgHeroPage(t) {
   var st = await Ts(), w = st.will, reg = __rgTier(w.level), P1 = __rgPaths[__rg.hero.path];
-  var stage = __rgScene('rg-stage tall', { reg: reg, tier: reg, spin: 1, z: 1.12, turn: .25 });
+  var stage = __rgScene('rg-stage tall', { reg: reg, tier: reg, spin: 1, z: __rgGear()[0] < 0 ? 1.12 : 1, turn: .25 });
   t.append(stage, o('div', { class: 'rg-title' }, o('h1', { class: 'page-title', text: (st.persona && st.persona.name) || P1.name() }), o('p', { class: 'rg-sub' }, o('span', { text: P1.name() }), o('span', { text: ' · ' + __rgLevel(w.level) }))));
   var card = o('div', { class: 'card rg-sheet' });
   __rgStats.forEach(function (s) {
