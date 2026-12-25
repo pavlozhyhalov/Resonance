@@ -43,7 +43,7 @@ for (const patch of patches) {
 }
 if (errors.length) fail();
 
-const over = ['overrides.js', 'rpg-art.js', 'rpg.js', 'saga.js', 'calm.js', 'card.js', 'talk.js', 'lands.js'].map(f => read(path.join(here, 'src', f))).join('\n').replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
+const over = ['overrides.js', 'rpg-art.js', 'rpg.js', 'saga.js', 'calm.js', 'card.js', 'talk.js', 'lands.js', 'tales.js'].map(f => read(path.join(here, 'src', f))).join('\n').replaceAll('__SUPPORT_EMAIL__', cfg.supportEmail).replaceAll('__VERSION__', cfg.version);
 const parse = (code, type = 'script') => acorn.parse(code, { ecmaVersion: 'latest', sourceType: type });
 const iife = parse(src).body[0].expression.callee.body.body;
 const overAst = parse(over).body;

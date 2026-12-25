@@ -284,3 +284,6 @@ html.rpg{background:#1B3A2B}
 .rg-tale + .btn{margin-bottom:14px}
 .rpg .page-head:has(>.back-link){padding-top:58px}
 @media (min-width:760px){.rg-land{height:190px}}
+.rg-friend .rg-petbtn{left:50%;bottom:10%;width:48%;height:72%}
+.rg-friend .rg-say{left:auto;top:12px;max-width:62%;border-radius:16px 16px 4px 16px}
+.rg-taleb p{text-align:left}
