@@ -1,0 +1,25 @@
+# Малює місцевості гри в Blender на окремих машинах; картинки — у журналі рядками @@назва base64. Запуск — зміною цього файлу.
+name: Render
+on:
+  push: { branches: ['claude/**'], paths: ['.github/workflows/render.yml'] }
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        k: ['0', '1', '2', '3', '4', '5.0', '5.1', '5.2', '5.3', '5.4', '5.5']
+    env: { WINTER: '1', OUT: /tmp/out }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip -q install bpy==5.3.1 numpy pillow && sudo apt-get -qq install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
+      - run: |
+          cd native/art/places
+          case "${{ matrix.k }}" in 5.*) python render.py 5 both 960 40 | grep готово;; esac
+          python render.py ${{ matrix.k }} both 960 40 | grep готово
+          for f in /tmp/out/*.webp; do n=$(basename $f); case "${{ matrix.k }}-$n" in 5.[1-5]-w5?.webp) continue;; esac; echo "@@$n $(base64 -w0 $f)"; done
