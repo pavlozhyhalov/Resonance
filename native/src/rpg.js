@@ -17,7 +17,18 @@ function __rgClean(h) {
   if (!h || typeof h !== 'object') return null;
   return { skin: __rgInt(h.skin, 4), hair: __rgInt(h.hair, 5), hairC: __rgInt(h.hairC, 5), cloak: __rgInt(h.cloak, 5), beard: !!h.beard, path: __rgInt(h.path, 2), calm: !!h.calm, mute: !!h.mute };
 }
-function __rgApply() { __rg.on = !!__rg.hero && !__rg.hero.calm; document.documentElement.classList.toggle('rpg', __rg.on); }
+var __rgPlaceOf = { home: -1, rozvytok: -1, breathing: 1, pattern: 1, antistress: 1, jacobson: 1, grounding: 1, bodyscan: 1, autogenic: 1, water: 1, exercises: 2, exrun: 2, yoga: 2, cardio: 2, strength: 2, tasks: 2, calendar: 3, analytics: 3, daynote: 3, books: 4, languages: 4, craft: 4, branch: 3, xpinfo: 3, skilltree: 3, classtree: 3 };
+function __rgWorld() {   // кожен розділ живе у своїй місцевості: шапка сторінки, а на широкому екрані — увесь фон
+  var r = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home', p = __rgPlaceOf[r]; if (p == null) p = 0; if (p < 0) p = __rg.tier || 0;
+  var st = document.documentElement.style; if (__rg.on) st.setProperty('--rg-pl', 'url("' + new URL(__rgBg(p), location.href).href + '")'); else st.removeProperty('--rg-pl');
+}
+window.addEventListener('hashchange', __rgWorld);
+async function __rgSwitch() { await __rgSave({ calm: __rg.on }); await RSL.flush(); location.reload(); }
+function __rgSwitchLabel() { return __rg.on ? T7('Звичайний вигляд', 'Обычный вид', 'Classic view', 'Zwykły wygląd', 'Vista clásica', 'Affichage classique', 'Klassische Ansicht') : T7('Ігровий вигляд', 'Игровой вид', 'Game view', 'Wygląd gry', 'Vista de juego', 'Affichage jeu', 'Spielansicht'); }
+function __rgSwitchBtn(cls) {   // у меню й у шапці
+  return o('button', { class: cls, type: 'button', title: __rgSwitchLabel(), 'aria-label': __rgSwitchLabel(), onclick: function () { this.disabled = true; __rgSwitch(); } }, (__rg.on ? M.book : M.compass)(), o('span', { text: __rgSwitchLabel() }));
+}
+function __rgApply() { __rg.on = !!__rg.hero && !__rg.hero.calm; document.documentElement.classList.toggle('rpg', __rg.on); __rgWorld(); }
 async function __rgSave(p) { __rg.hero = Object.assign({}, __rg.hero, p); __rgApply(); await Y.save({ hero: __rg.hero }); }
 async function __rgLoad() {
   var set = {}; try { set = await Y.get(); } catch (_e) {}
@@ -104,7 +115,7 @@ async function __rgCreate(set) {
   var has = false; try { has = (await Hb.habits()).length > 0; } catch (_e) {}
   await new Promise(function (done) {
     var app = document.getElementById('app'), h = { skin: 0, hair: 0, hairC: 1, cloak: 0, beard: false, path: 0, calm: false, mute: false };
-    document.documentElement.classList.add('rpg');
+    document.documentElement.classList.add('rpg'); __rg.on = true; __rgWorld();
     var name = o('input', { class: 'input', type: 'text', maxlength: '24', autocomplete: 'off', placeholder: T7('Ім’я героя', 'Имя героя', 'Hero’s name', 'Imię bohatera', 'Nombre del héroe', 'Nom du héros', 'Name des Helden') });
     name.value = String((set.persona && set.persona.name) || '').slice(0, 24);
     async function finish(calm, habits) {
@@ -183,7 +194,7 @@ function __rg3d() {   // раз на запуск; якщо телефон не 
 }
 function __rgBg(reg) { return '3d/' + reg + (__rgDark() ? 'n' : 'd') + '.webp?h=__3D_V__'; }
 if (window.MutationObserver) new MutationObserver(function () {   // день і ніч міняються разом з темою
-  document.querySelectorAll('img.rg-bg').forEach(function (i) { i.src = __rgBg(i.dataset.reg); }); document.querySelectorAll('.rg-3d').forEach(function (e) { if (e.__o) e.__o.dark = __rgDark(); });
+  document.querySelectorAll('img.rg-bg').forEach(function (i) { i.src = __rgBg(i.dataset.reg); }); document.querySelectorAll('.rg-3d').forEach(function (e) { if (e.__o) e.__o.dark = __rgDark(); }); __rgWorld();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
 function __rgCrop(z, px, py) { return function (w, h) { var H = Math.max(h, w * .75) * z, W = H / .75; return [W, H, (W - w) * px, (H - h) * py]; }; }
 // opt: reg, tier, hero, x, turn, fire, walk, empty, spin, z — наближення, px/py — куди зсунуто кадр (0…1)
@@ -208,7 +219,7 @@ function __rgIcon(name) { return o('span', { class: 'rg-ic' }, (M[name] || M.dev
 function __rgDays(n) { return T7('Ще днів практики: ' + n, 'Ещё дней практики: ' + n, 'Practice days to go: ' + n, 'Pozostało dni praktyki: ' + n, 'Días de práctica que faltan: ' + n, 'Jours de pratique restants : ' + n, 'Noch Übungstage: ' + n); }
 function __rgLevel(n) { return T7('Рівень', 'Уровень', 'Level', 'Poziom', 'Nivel', 'Niveau', 'Level') + ' ' + n; }
 async function __rgHome(stat, st, td, rec) {
-  var w = st.will, reg = __rgTier(w.level), q = await __rgToday(st, td, rec), name = (st.persona && st.persona.name) || __rgPaths[__rg.hero.path].name();
+  var w = st.will, reg = __rg.tier = __rgTier(w.level); __rgWorld(); var q = await __rgToday(st, td, rec), name = (st.persona && st.persona.name) || __rgPaths[__rg.hero.path].name();
   stat.className = 'card rg-home';
   var scene = __rgScene('rg-scene', { tag: 'button', reg: reg, tier: reg, x: -.30, turn: .30, fire: q.done });
   scene.setAttribute('aria-label', T7('Герой', 'Герой', 'Hero', 'Bohater', 'Héroe', 'Héros', 'Held')); scene.onclick = function () { C('rozvytok'); };
@@ -331,7 +342,7 @@ function __rgCard() {
     return o('div', { class: 'toggle-row' }, o('span', { text: label }), b);
   };
   return o('div', { class: 'card rg-game' }, o('div', { class: 'section-label', style: 'margin:0 0 8px', text: T7('Гра', 'Игра', 'Game', 'Gra', 'Juego', 'Jeu', 'Spiel') }),
-    row(T7('Ігровий вигляд', 'Игровой вид', 'Game view', 'Wygląd gry', 'Vista de juego', 'Affichage jeu', 'Spielansicht'), __rg.on, async function (v) { await __rgSave({ calm: !v }); await RSL.flush(); location.reload(); }),
+    row(T7('Ігровий вигляд', 'Игровой вид', 'Game view', 'Wygląd gry', 'Vista de juego', 'Affichage jeu', 'Spielansicht'), __rg.on, __rgSwitch),
     row(T7('Звуки нагород', 'Звуки наград', 'Reward sounds', 'Dźwięki nagród', 'Sonidos de recompensa', 'Sons de récompense', 'Belohnungstöne'), !(__rg.hero && __rg.hero.mute), function (v) { __rgSave({ mute: !v }); }));
 }
 

@@ -46,7 +46,8 @@ json.dump(d, open(sys.argv[2], 'w'), ensure_ascii=False)
 P
 BEFORE=$(data)
 run 2-home en-US Alex -AppleLanguages '(en)' -AppleLocale en_US
-xcrun simctl ui "$DEV" appearance dark; sleep 2
+sleep 12; xcrun simctl io "$DEV" screenshot "$OUT/3-hero.png"   # тривимірний герой у справжньому WebKit
+xcrun simctl ui "$DEV" appearance dark; sleep 6; xcrun simctl io "$DEV" screenshot "$OUT/4-night.png"
 xcrun simctl launch "$DEV" com.apple.Preferences >/dev/null; sleep 5   # у фон → запис
 AFTER=$(data); ls -la "$C"; echo "seq: ${BEFORE} → ${AFTER}"
 # тека записів на першому запуску ще не існує — це не помилка

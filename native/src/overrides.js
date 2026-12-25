@@ -24,9 +24,9 @@ function Zl() {
     o('div', { class: 'topbar-left' },
       o('button', { class: 'hamburger', title: 'Меню', 'aria-label': 'Меню', onclick: function () { __rsDrawerOpen(); }, text: '☰' }),
       o('button', { class: 'brand', onclick: function () { C('home'); } }, o('img', { class: 'brand-logo', src: 'icons/logo.png', alt: 'Resonance' }), o('span', { class: 'brand-name', text: 'Resonance' }))),
-    o('div', { class: 'topbar-actions' }, __rsThemeToggle(), __rsLangPicker()));
+    o('div', { class: 'topbar-actions' }, __rgSwitchBtn('rg-switch'), __rsThemeToggle(), __rsLangPicker()));
   var view = o('main', { id: 'view', class: 'view' }), nav = o('nav', { class: 'bottom-nav' });
-  wi(nav); br(yr); app.append(bar, view, nav); __rsDrawerBuild(app); __rsTr(app); Rs();
+  wi(nav); br(yr); app.append(bar, view, nav); __rsDrawerBuild(app); app.querySelector('.drawer').append(__rgSwitchBtn('rg-switch wide')); __rsTr(app); Rs();
 }
 
 /* ---------- вікно безпеки перед першим користуванням ---------- */

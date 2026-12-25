@@ -13,12 +13,12 @@ const NOISE = `
 float rsH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float rsN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(rsH(i),rsH(i+vec3(1,0,0)),f.x),mix(rsH(i+vec3(0,1,0)),rsH(i+vec3(1,1,0)),f.x),f.y),mix(mix(rsH(i+vec3(0,0,1)),rsH(i+vec3(1,0,1)),f.x),mix(rsH(i+vec3(0,1,1)),rsH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 // рух у шейдері: дихання для всіх частин однаково, край плаща — від вітру; фактура — дрібний рельєф за координатами моделі
-function mat(o, grain, kind, cloth) {
+function mat(o, grain, kind, cloth, legs) {
   const m = new MeshPhysicalMaterial(Object.assign({ vertexColors: true, roughness: .8, metalness: 0 }, o));
   m.onBeforeCompile = s => {
     s.uniforms.rsT = time; s.uniforms.rsW = wind; s.uniforms.rsS = step;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float rsT;uniform float rsW;uniform float rsS;varying vec3 rsP;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      rsP=position; if(position.z<.60){float rsA=rsS*sign(position.x)*smoothstep(.60,.50,position.z);vec2 rsQ=vec2(position.y,position.z-.60);transformed.y=rsQ.x*cos(rsA)-rsQ.y*sin(rsA);transformed.z=.60+rsQ.x*sin(rsA)+rsQ.y*cos(rsA);} float rsB=sin(rsT*1.5)*smoothstep(.72,1.08,position.z); transformed.z+=rsB*.0045; transformed.y-=rsB*.004*smoothstep(1.35,1.1,position.z);
+      rsP=position; ${legs ? 'if(position.z<.60){float rsA=rsS*sign(position.x)*smoothstep(.60,.50,position.z);vec2 rsQ=vec2(position.y,position.z-.60);transformed.y=rsQ.x*cos(rsA)-rsQ.y*sin(rsA);transformed.z=.60+rsQ.x*sin(rsA)+rsQ.y*cos(rsA);}' : ''} float rsB=sin(rsT*1.5)*smoothstep(.72,1.08,position.z); transformed.z+=rsB*.0045; transformed.y-=rsB*.004*smoothstep(1.35,1.1,position.z);
       ${cloth ? 'transformed.yz=position.yz+vec2(-rsB*.004*smoothstep(1.35,1.1,position.z),rsB*.0045);float rsK=clamp((1.02-position.z)/.9,0.,1.);rsK*=rsK*rsW;transformed.y+=rsK*(.022*sin(rsT*1.25+position.x*5.)+.010*sin(rsT*2.3+position.x*11.));transformed.x+=rsK*.016*sin(rsT*1.05+position.y*6.+position.z*2.);' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 rsP;' + NOISE + `
       float rsF(vec3 p){${kind === 'weave' ? 'return .55*rsN(p*190.)+.45*(sin(p.x*520.+p.y*300.)*sin(p.z*520.))*.5+.6*rsN(p*38.);' : kind === 'wood' ? 'return rsN(p*vec3(210.,210.,16.))+.5*rsN(p*vec3(90.,90.,9.));' : kind === 'hair' ? 'float az=atan(p.x,-p.y);return .7*mix(rsN(vec3(p.x*130.,p.y*130.,p.z*20.)),rsN(vec3(az*34.,p.z*7.,p.y*3.)),smoothstep(1.24,1.44,p.z));' : 'return rsN(p*95.)+.5*rsN(p*230.);'}}`)
@@ -29,7 +29,7 @@ function mat(o, grain, kind, cloth) {
        vec3 vx=dFdx(-vViewPosition),vy=dFdy(-vViewPosition);float hx=dot(g,dx)/e,hy=dot(g,dy)/e;vec3 r1=cross(vy,normal),r2=cross(normal,vx);float det=dot(vx,r1);
        normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*${(grain * .004).toFixed(5)}*fade);}`);
   };
-  m.customProgramCacheKey = () => kind + grain + !!cloth; return m;
+  m.customProgramCacheKey = () => kind + grain + !!cloth + !!legs; return m;
 }
 const col = (m, hex, k) => { m.color.set(hex); if (k) m.color.lerp(new Color(k[0]), k[1]); return m; };
 
@@ -68,7 +68,7 @@ function setup() {
   const M = {
     skin: mat({ roughness: .56, sheen: .35, sheenRoughness: .5, sheenColor: new Color('#FF8A66'), clearcoat: 0 }, 0, 'fine'), hair: mat({ roughness: .52, sheen: .5, sheenRoughness: .35 }, 1.1, 'hair'), sleeve: mat({ roughness: .92, sheen: .25, sheenRoughness: .7 }, 1.2, 'weave'),
     cloak: mat({ roughness: .88, sheen: .55, sheenRoughness: .55 }, 1.15, 'weave', 1), tunic: mat({ roughness: .9, sheen: .3, sheenRoughness: .7, sheenColor: new Color('#FFF1D0') }, 1.25, 'weave'), trim: mat({ roughness: .6 }, .9, 'weave'), trimC: mat({ roughness: .6 }, .9, 'weave', 1),
-    pants: mat({ color: '#4A3828', roughness: .95 }, 1.3, 'weave'), boot: mat({ color: '#6B3F20', roughness: .58, clearcoat: .15, clearcoatRoughness: .5 }, 1.1, 'fine'), strap: mat({ color: '#4A2814', roughness: .6, clearcoat: .12, clearcoatRoughness: .5 }, 1.1, 'fine'), pouch: mat({ color: '#82502A', roughness: .66 }, 1.2, 'fine'),
+    pants: mat({ color: '#4A3828', roughness: .95 }, 1.3, 'weave', 0, 1), boot: mat({ color: '#6B3F20', roughness: .58, clearcoat: .15, clearcoatRoughness: .5 }, 1.1, 'fine', 0, 1), strap: mat({ color: '#4A2814', roughness: .6, clearcoat: .12, clearcoatRoughness: .5 }, 1.1, 'fine', 0, 1), pouch: mat({ color: '#82502A', roughness: .66 }, 1.2, 'fine'),
     gold: mat({ color: '#F2BC4E', metalness: 1, roughness: .27, emissive: new Color('#6B430A'), emissiveIntensity: .45 }, .28, 'fine'), steel: mat({ color: '#BCC7D2', metalness: 1, roughness: .33 }, .35, 'fine'), wood: mat({ color: '#77481F', roughness: .74 }, 1.9, 'wood'),
     gem: mat({ color: '#19B59A', roughness: .06, clearcoat: 1, clearcoatRoughness: .03, emissive: new Color('#0B7F6C'), emissiveIntensity: .7 }, 0, 'fine'), glow: mat({ color: '#FFCF7A', emissive: new Color('#FFA938'), emissiveIntensity: 2.6 }, 0, 'fine'), page: mat({ color: '#FBF0D4', roughness: .95 }, .6, 'fine'),
     eye: mat({ roughness: .16, clearcoat: .7, clearcoatRoughness: .04 }, 0, 'eye'), shine: new MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false }), lash: mat({ color: '#1D120D', roughness: .7 }, 0, 'fine'), mouth: mat({ roughness: .55 }, 0, 'fine'),
@@ -134,7 +134,8 @@ function paint(v, now) {
   const w = v.el.clientWidth, h = v.el.clientHeight; if (!w || !h) return; const px = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * px), H = Math.round(h * px), q = still(), o = Object.assign({}, v.o, { t: q ? 1 : now / 1000, still: q }); if (v.cv.width !== W || v.cv.height !== H) { v.cv.width = W; v.cv.height = H; }
   if (!v.drag) { v.turn += v.speed; v.speed *= .94; if (Math.abs(v.speed) < .002) { v.turn = Math.atan2(Math.sin(v.turn), Math.cos(v.turn)); v.turn += (v.rest - v.turn) * .045; } }
   o.turn = v.turn + (q ? 0 : .05 * Math.sin(now / 2600));
-  if (o.walk && !q) { v.t0 = v.t0 || now; const k = (now - v.t0) / 2100; if (k < 1) { const e = 1 - Math.pow(1 - k, 1.6), a = Math.min(1, (1 - k) * 4), p = k * 21; o.x = o.x - 1.75 * (1 - e); o.step = .55 * a * Math.sin(p); o.y = .028 * a * Math.abs(Math.cos(p)); o.turn = v.rest + 1.15 * a; } else v.o.walk = 0; }
+  if (o.walk && !q) { v.ms = (v.ms || 0) + Math.min(70, now - (v.was || now)); v.was = now; const k = v.ms / 2100;   // повільний кадр не проковтує кроки
+    if (k < 1) { const e = 1 - Math.pow(1 - k, 1.6), a = Math.min(1, (1 - k) * 4), p = k * 21; o.x = o.x - 1.75 * (1 - e); o.step = .55 * a * Math.sin(p); o.y = .028 * a * Math.abs(Math.cos(p)); o.turn = v.rest + 1.15 * a; } else v.o.walk = 0; }
   draw(v.state, o, w, h, px); const c = v.cv.getContext('2d'); c.clearRect(0, 0, W, H); c.drawImage(R.r.domElement, 0, 0, W, H, 0, 0, W, H); v.el.classList.add('ready');
 }
 function tick(now) {

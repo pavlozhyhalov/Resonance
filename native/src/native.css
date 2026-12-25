@@ -132,4 +132,51 @@ body{-webkit-touch-callout:none}
 @keyframes rgBlink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
 @media (max-width:350px){.rg-stats{grid-template-columns:repeat(2,1fr)}.rg-node-t{max-width:116px;font-size:13px}.rg-region .rg-region-t{font-size:14px}}
 @media (min-width:700px){.rg-map{margin:0;border:2px solid var(--gold);border-radius:16px;overflow:hidden}}
+/* перемикач вигляду */
+.rg-switch{display:inline-flex;align-items:center;gap:8px;min-width:36px;height:36px;justify-content:center;margin-right:6px;border:1px solid var(--line-strong);border-radius:11px;background:var(--card);color:var(--ink-dim);font-size:13px;font-weight:600}
+.rg-switch svg{width:19px;height:19px;flex:none}
+.topbar .rg-switch span{display:none}
+.rg-switch.wide{height:auto;min-height:48px;margin:14px 16px 4px;padding:8px 14px;font-size:15px;color:var(--ink)}
+@media (max-width:350px){.topbar .rg-switch{display:none}}
+@media (min-width:700px){.topbar .rg-switch{padding:0 13px}.topbar .rg-switch span{display:inline}}
+/* ігрове оформлення всіх сторінок */
+.rpg .topbar,.rpg .bottom-nav,.rpg .drawer{--ink:#F7EDD2;--ink-dim:#D8D0AE;--ink-dim2:#BDBA98;--accent:#EFC86B;--accentInk:#1C1A0E;--accent-soft:#33502F;--card:#1A3427;--surface:#1A3427;--surface-2:#28483A;--line:#3D5F4A;--border:#3D5F4A;--line-strong:#6E8450;--gold:#EFC86B;color:var(--ink)}
+.rpg .topbar::before,.rpg .bottom-nav{background:linear-gradient(180deg,#1F3F2F,#142A1F);backdrop-filter:none;-webkit-backdrop-filter:none}
+.rpg .topbar::before{border-bottom:2px solid #C69A44}
+.rpg .bottom-nav{border-top:2px solid #C69A44}
+.rpg .nav-item.active{position:relative}
+.rpg .nav-item.active::before{content:"";position:absolute;top:-2px;left:22%;right:22%;height:3px;border-radius:0 0 4px 4px;background:#EFC86B}
+.rpg .drawer{background:linear-gradient(180deg,#1F3F2F,#12251B);border-right:2px solid #C69A44}
+.rpg .page-head{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:158px;margin:-8px -16px 18px;padding:18px 18px 16px;background:linear-gradient(180deg,rgba(9,22,16,.16),rgba(9,22,16,.42) 45%,rgba(9,22,16,.88)),var(--rg-pl) 50% 45%/cover #1B3A2B;border-bottom:2px solid var(--gold)}
+.rpg .page-head>*{max-width:100%}
+.rpg .page-head.center{align-items:center}
+.rpg .page-head .page-title{color:#FFF6DC;font-size:30px;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+.rpg .page-head .page-sub{color:#F3EACB;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.rpg .page-head .back-link{position:absolute;top:12px;left:14px;margin:0;min-height:36px;padding:6px 13px;border-radius:999px;background:rgba(16,30,24,.74);border:1px solid rgba(255,255,255,.3);color:#FFF6DC}
+.rpg .btn{font-family:var(--serif);font-size:17px;border-radius:12px}
+.rpg .btn.small{font-size:14.5px}
+.rpg .btn.primary{border:1px solid #C69A44;background:linear-gradient(180deg,#3B8159,#235539);color:#FFF8E4;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 0 #163A27}
+.rpg[data-mode="dark"] .btn.primary{border-color:#F4D88F;background:linear-gradient(180deg,#F0CD78,#CD9C3C);color:#1C1A0E;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #7A5A1C}
+.rpg .btn.primary:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.rpg .btn.ghost{background:var(--card);border-color:var(--line-strong);color:var(--ink)}
+.rpg .tile{border:1px solid var(--line-strong);background:var(--card);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--border),0 3px 0 var(--border)}
+.rpg .tile::after{display:none}
+.rpg .tile-title{font-family:var(--serif);font-size:19px;font-weight:700}
+.rpg .tile-sub{font-size:13.5px}
+.rpg .tile-glyph{border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 35% 30%,#3B7253,#1B3D2B);color:#F6DC9A;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.rpg .tile-glyph *{color:inherit}
+.rpg .section-label{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.01em;text-transform:none;color:var(--ink)}
+.rpg .section-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.rpg .input,.rpg .select{border:1px solid var(--line-strong)}
+/* широкий екран: сторінка-пергамент у світі гри */
+@media (min-width:480px){.rg-scene{aspect-ratio:8/5;max-height:none}.rg-stage,.rg-stage.tall{height:auto;aspect-ratio:3/2}}
+@media (min-width:900px){
+.rpg #app::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(8,18,13,.10),rgba(8,18,13,.34)),var(--rg-pl) 50% 70%/cover #1B3A2B}
+.rpg body{background:#1B3A2B}
+.rpg .view{min-height:calc(100vh - 52px);padding-left:24px;padding-right:24px;max-width:728px;background:var(--bg);border-inline:2px solid #C69A44;box-shadow:0 0 0 5px #142A1F,0 0 0 6px #C69A44,0 0 60px rgba(0,0,0,.5)}
+.rpg .page-head{margin:-8px -24px 22px;min-height:230px;padding:24px 26px 20px}
+.rpg .page-head .page-title{font-size:38px}
+.rpg .bottom-nav{left:50%;right:auto;width:736px;transform:translateX(-50%);border-inline:2px solid #C69A44;border-radius:16px 16px 0 0}
+.rpg .gate{max-width:728px}
+}
 @media (prefers-reduced-motion:reduce){.rg-flame,.rg-breathe,.rg-walk,.rg-flies circle,.rg-eyes{animation:none}}
