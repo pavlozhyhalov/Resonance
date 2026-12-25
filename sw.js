@@ -1,15 +1,15 @@
 // Офлайн-робота: спершу мережа (нова версія видна одразу), без мережі — збережена копія. Файли з ?v= — спершу з копії.
-const CACHE = 'resonance-0f9b9b6fd9', C3 = 'resonance-3d', V = '?v=0f9b9b6fd9';
+const CACHE = 'resonance-f660aa3815', C3 = 'resonance-3d', V = '?v=f660aa3815';
 const SHELL = ['./', 'css/styles.css' + V, 'native.css' + V, 'site.js' + V, 'local.js' + V, 'app.js' + V, 'i18n/patterns.json', 'icons/logo.png'];
 // під час публікації сервери кілька секунд роздають і стару, і нову версію: зберігаємо лише файли з правильним вмістом, інакше встановлення повториться пізніше
-const HASH = {"css/styles.css":"5b3a415896c5e36f","native.css":"4dd048a650bbb13b","site.js":"1886f1834e34e87f","local.js":"1900a216b83b53aa","app.js":"12fc8c73e30066e7"}, html = x => x.redirected || /text\/html/.test(x.headers.get('content-type') || '');
+const HASH = {"css/styles.css":"5b3a415896c5e36f","native.css":"4dd048a650bbb13b","site.js":"262da3190102255e","local.js":"1900a216b83b53aa","app.js":"12fc8c73e30066e7"}, html = x => x.redirected || /text\/html/.test(x.headers.get('content-type') || '');
 const good = async (u, x) => { const k = new URL(u, self.registration.scope).href.slice(self.registration.scope.length).split('?')[0]; if (!x.ok) return false; if (!HASH[k]) return true; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await x.clone().arrayBuffer())); return [...d.slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') === HASH[k]; };
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(new Request(u, { cache: 'reload' })).then(async x => { if (await good(u, x)) return c.put(u, x); if (u.endsWith(V)) throw new Error('змішана версія: ' + u); })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x !== C3).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || r.headers.has('range')) return;
-  if (/\/3d\//.test(u.pathname)) return e.respondWith(caches.open(C3).then(c => c.match(r).then(x => x && !html(x) ? x : fetch(r).then(y => {   // герой і місцевості: незмінні, живуть довше за версію сайту
+  if (/\/3d\//.test(u.pathname)) return e.respondWith(caches.open(C3).then(c => c.match(r).then(x => x && !html(x) ? x : fetch(r).then(y => y.ok && !html(y) ? y : fetch(r.url, { cache: 'reload' })).then(y => {   // герой і місцевості: незмінні, живуть довше за версію сайту
     if (y.ok && !html(y)) { const z = y.clone(); e.waitUntil(c.delete(r, { ignoreSearch: true }).then(() => c.put(r, z))); } return y;
   }).catch(() => c.match(r, { ignoreSearch: true }).then(y => y || Response.error())))));
   const key = r.mode === 'navigate' && /\/(index\.html)?$/.test(u.pathname) ? './' : r;

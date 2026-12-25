@@ -9,7 +9,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || r.headers.has('range')) return;
-  if (/\/3d\//.test(u.pathname)) return e.respondWith(caches.open(C3).then(c => c.match(r).then(x => x && !html(x) ? x : fetch(r).then(y => {   // герой і місцевості: незмінні, живуть довше за версію сайту
+  if (/\/3d\//.test(u.pathname)) return e.respondWith(caches.open(C3).then(c => c.match(r).then(x => x && !html(x) ? x : fetch(r).then(y => y.ok && !html(y) ? y : fetch(r.url, { cache: 'reload' })).then(y => {   // герой і місцевості: незмінні, живуть довше за версію сайту
     if (y.ok && !html(y)) { const z = y.clone(); e.waitUntil(c.delete(r, { ignoreSearch: true }).then(() => c.put(r, z))); } return y;
   }).catch(() => c.match(r, { ignoreSearch: true }).then(y => y || Response.error())))));
   const key = r.mode === 'navigate' && /\/(index\.html)?$/.test(u.pathname) ? './' : r;
