@@ -27,6 +27,6 @@ function __rgLine(done) {
 function __rgPetTouch(scene, done) {   // дотик до супутника на головній
   if (__rgPet() < 0) return '';
   var say = o('div', { class: 'rg-say', role: 'status' }), t = 0, go = function () { clearTimeout(t); say.textContent = __rgLine(done); say.classList.add('on'); t = setTimeout(function () { say.classList.remove('on'); }, 7000); };
-  if (!__rgSaid.length && __rgLand() < 0) (function hi(k) { setTimeout(function () { if (__rgSaid.length) return; if (say.isConnected) go(); else if (k) hi(k - 1); }, 1400); })(5);   // раз за запуск вітається сам; у далекій землі не затуляє друга
+  if (!__rgSaid.length && __rgLand() < 0) (function hi(k) { setTimeout(function () { if (__rgSaid.length) return; if (say.isConnected) go(); else if (k) hi(k - 1); }, 1400); })(20);   // раз за запуск вітається сам; у далекій землі не затуляє друга
   return o('div', { class: 'rg-talk' }, o('button', { class: 'rg-petbtn', type: 'button', 'aria-label': __rgPetName(), onclick: function () { scene.cheer(); __rgSound(false); go(); } }), say);
 }
