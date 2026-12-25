@@ -152,7 +152,8 @@ function site() {
   const h = createHash('sha256'); for (const t of [js, ...texts, read(path.join(S, 'index.html')), read(path.join(S, 'sw.js')), ...['app.js', 'local.js', 'native.css', 'css/styles.css'].map(f => read(path.join(www, f)))]) h.update(t);
   const v = h.digest('hex').slice(0, 10), put = (n, t) => fs.writeFileSync(path.join(root, n), t.replaceAll('__V__', v));
   put('site.js', js);
-  for (const n of ['index.html', 'sw.js', 'manifest.webmanifest']) put(n, read(path.join(S, n)));
+  const H = Object.fromEntries(['css/styles.css', 'native.css', 'site.js', 'local.js', 'app.js'].map(f => [f, createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 16)]));
+  for (const n of ['index.html', 'sw.js', 'manifest.webmanifest']) put(n, read(path.join(S, n)).replace('__H__', JSON.stringify(H)));
 }
 
 function fail() { console.error('ЗБІРКА ЗУПИНЕНА\n- ' + errors.join('\n- ')); process.exit(1); }

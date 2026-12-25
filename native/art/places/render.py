@@ -1,7 +1,7 @@
 """Місцевості гри (0–4) і табір (5: галявина, 5.0–5.5 — споруди прозорими шарами), день і ніч. Усе будується кодом у Blender (pip install bpy), чужих моделей немає.
    python3 render.py [номер|all|camp] [day|night|both] [ширина] [проб] → src/places/<номер><d|n>.webp
    Камера збігається з камерою героя в src/hero3d.js: 5 м від нього, висота 1,3, кут 30°, кадр 4:3."""
-import bpy, sys, os, math, random, numpy as np
+import re, bpy, sys, os, math, random, numpy as np
 from mathutils import Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT') or os.path.join(HERE, '../../src/places')
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
@@ -39,6 +39,10 @@ def ramp(n, fac, stops):
 def material(name, build, rough=.85, fog=1., bump=0., bscale=14, emit=None, metal=0):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); n = N(t); pal = PAL[K]
     geo = n('NewGeometry'); c = build(n, geo.outputs['Position']) if callable(build) else None
+    if WIN and not re.match(r'(wd2?$|dr|reed|cat|crys|cr\d|lens|brs|gd|gold|lt|mug|tea|ti|mp|bk|pg|ct|rp|wl|water|glow|lf|ht|pt)', name):   # зима: сніг лягає на все, що дивиться вгору
+        nz = n('SeparateXYZ', None, Vector=geo.outputs['Normal']).outputs[2]; w = n('TexNoise', None, Vector=geo.outputs['Position'], Scale=2.2, Detail=5.).outputs[0]; lo, hi = SNOW.get(name, (.52, .80)); lo, hi = (-.6, -.3) if name.startswith('gr') else (lo, hi)
+        q = n('Math', {'operation': 'ADD'}, _0=nz, _1=n('Math', {'operation': 'MULTIPLY'}, _0=n('Math', {'operation': 'SUBTRACT'}, _0=w, _1=.5).outputs[0], _1=SNOWN.get(name, 1.)).outputs[0]).outputs[0]
+        k = n('MapRange', {'interpolation_type': 'SMOOTHSTEP'}, Value=q, From_Min=lo, From_Max=hi, To_Max=.72 if name.startswith('gr') else .84 if name == 'g' else .97).outputs[0]; mx = n('MixRGB', None, Fac=k, Color2=rgb('#D9E6FA')); (t.links.new(c, mx.inputs['Color1']) if c else mx.inputs['Color1'].__setattr__('default_value', rgb(build))); c = mx.outputs[0]
     b = n('BsdfPrincipled', None, Roughness=rough, Metallic=metal); (t.links.new(c, b.inputs['Base Color']) if c else b.inputs['Base Color'].__setattr__('default_value', rgb(build)))
     if bump: x = n('TexNoise', None, Vector=geo.outputs['Position'], Scale=bscale, Detail=6.); t.links.new(n('Bump', None, Strength=bump, Distance=.05, Height=x.outputs[0]).outputs[0], b.inputs['Normal'])
     if emit: b.inputs['Emission Color'].default_value = rgb(emit[0]); b.inputs['Emission Strength'].default_value = emit[1]
@@ -59,6 +63,7 @@ def obj(name, v, f, mat, smooth=True, loc=(0, 0, 0)):
     o = bpy.data.objects.new(name, me); o.location = loc; bpy.context.collection.objects.link(o); return o
 def inst(me, loc, s=1., rz=0., tilt=(0, 0)):
     o = bpy.data.objects.new('i', me); o.location = loc; o.scale = (s,) * 3 if not isinstance(s, tuple) else s; o.rotation_euler = (tilt[0], tilt[1], rz); bpy.context.collection.objects.link(o); return o
+WIN = 'w' if os.environ.get('WINTER') else ''; SNOW = {'g': (.1, .62), 'g2': (.0, .4), 'pine': (.18, .62), 'leaf': (.1, .6), 'bark': (.75, 1.1), 'mt': (.1, .5), 'mt2': (.0, .3), 'm1': (.1, .5), 'm2': (.0, .3), 'soil': (.55, .9), 'tf': (.15, .5), 'mar': (.8, 1.)}; SNOWN = {'g': 1.6, 'tn': .3, 'tr': .3, 'plank': .6}   # WINTER=1 → w0d.webp…
 _ico = {}
 def ico(sub=2):
     if sub in _ico: v, f = _ico[sub]; return v.copy(), list(f)
@@ -117,6 +122,7 @@ def ground_mat(g, p, width=.42):   # трава зі стежкою
         a = ramp(n, n('TexNoise', None, Vector=pos, Scale=1.3, Detail=6.).outputs[0], g); b = ramp(n, n('TexNoise', None, Vector=pos, Scale=9., Detail=6.).outputs[0], p); return n('MixRGB', None, Fac=k, Color1=a, Color2=b).outputs[0]
     return f
 def grass(hf, mats, n=5200, skip=None, ymax=17, width=.46, far=1.):
+    if WIN: n = n // 5
     T = [tuft(i, mats[i % len(mats)]) for i in range(6)]
     for i in range(n):
         y = -3.7 + (ymax + 3.7) * random.random() ** 1.9; hw = (y + 5) * .40 + .5; x = random.uniform(-hw, hw)
@@ -139,7 +145,7 @@ def emitter(v, f, col, e): m = bpy.data.materials.new('e'); m.use_nodes = True; 
 def lamp(loc, col, w, r=.3): l = bpy.data.lights.new('p', 'POINT'); l.energy = w; l.color = rgb(col)[:3]; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); o.location = loc; bpy.context.collection.objects.link(o)
 
 def sky(moon=(3.1, 1.02)):   # світило праворуч угорі
-    top, hor, fogc, sun, pw, amb = PAL[K]; night = K[1] == 'n'; w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); n = N(t); g = n('TexCoord').outputs['Generated']; z = n('SeparateXYZ', None, Vector=g).outputs[2]
+    top, hor, fogc, sun, pw, amb = PAL[K]; night = K[1] == 'n'; sun, pw, amb = ('#FFF6EC', pw * 1.1, amb * .95) if WIN and not night else (sun, pw, amb); w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); n = N(t); g = n('TexCoord').outputs['Generated']; z = n('SeparateXYZ', None, Vector=g).outputs[2]
     r = n('ValToRGB', None, Fac=n('MapRange', None, Value=z, From_Min=-.03, From_Max=.34).outputs[0]); e = r.color_ramp.elements; e[0].color = rgb(hor); e[1].color = rgb(top); e.new(.35).color = tuple((a * .55 + b * .45) for a, b in zip(rgb(hor), rgb(top))); c = r.outputs['Color']
     D = Vector((.185, 1, .185)).normalized(); dot = n('VectorMath', {'operation': 'DOT_PRODUCT'}, _0=g, _1=tuple(D)).outputs['Value']
     glow = n('Math', {'operation': 'POWER'}, _0=n('MapRange', None, Value=dot, From_Min=.90, From_Max=1.).outputs[0], _1=9.).outputs[0]; c = n('MixRGB', {'blend_type': 'ADD'}, Fac=n('Math', {'operation': 'MULTIPLY'}, _0=glow, _1=.32 if night else .5).outputs[0], Color1=c, Color2=rgb('#C9D8FF' if night else '#FFF0C0')).outputs[0]
@@ -179,6 +185,7 @@ def snowy(rockc, snowc, lvl, soft=3.):
 
 PINE = [(0, '#1E5B3C'), (.35, '#2F7A4A'), (.7, '#3E8C52'), (1, '#5BA05A')]; BARK = noisy([(.3, '#4A2F1E'), (.7, '#7A5233')], 6., 5., (1, 1, .25)); GR = [(.3, '#3E7A36'), (.5, '#5E9A42'), (.72, '#86B552')]; DIRT = [(.3, '#8A6A45'), (.7, '#C9A877')]; STONE = noisy([(.3, '#6F7774'), (.55, '#979E98'), (.75, '#B9BDB2')], 2.6)
 def flowers(hf, n, cols, skip=None):
+    if WIN: return
     v0, f0 = ico(1)
     for c in cols:
         m = material('fl' + c, c, .6); J = Join()
@@ -194,7 +201,7 @@ def place0():
     pines(hf, m, [(-2.5, 1.9, 1.02), (3.3, 2.6, 1.1), (-3.5, 4.3, 1.25), (4.6, 5.4, 1.25), (-2.2, 6.2, .9), (2.5, 7.2, .95)] + ring_places(95, 8, 42, lambda y: .9 + .02 * y, 1.0, 1.6))
     grass(hf, [material('gr%d' % i, tinted([(0, '#4E8A3A'), (.5, '#6FA646'), (1, '#9AC25C')]), .8) for i in range(2)]); flowers(hf, 46, ['#FFF3D6', '#F4C24B', '#C9A2EA'])
     scatter_rocks(hf, material('r', STONE, .9, 1, .5, 7), [(-1.55, 1.3, .20), (-1.30, 1.55, .12), (1.9, 1.7, .22), (2.2, 1.35, .11), (-.95, -2.7, .06), (1.05, 4.2, .16)])
-    if K[1] == 'n': glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.2, 1.7)) for y in [random.uniform(.8, 9) for _ in range(60)]], '#FFE27A', 16, .013)
+    if K[1] == 'n' and not WIN: glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.2, 1.7)) for y in [random.uniform(.8, 9) for _ in range(60)]], '#FFE27A', 16, .013)
     else: clouds([(-6.5, 60, 15, 2.6), (3.2, 70, 21, 2.2)], ('#FFFFFF', '#D8E8F0'), 1.)
 def water():
     def f(n, pos): return ramp(n, n('MapRange', None, Value=n('SeparateXYZ', None, Vector=pos).outputs[1], From_Min=2., From_Max=30.).outputs[0], [(0, '#2B8C93'), (1, '#2D6FA5')] if K[1] == 'd' else [(0, '#123F58'), (1, '#1B3E72')])
@@ -218,7 +225,7 @@ def place1():
     for i in range(17): o = bx(-.62 + random.uniform(-.02, .02) - i * .045, 2.7 + i * .235, .045, .36, .102, .022); o.modifiers.new('b', 'BEVEL').width = .012
     for i in range(0, 17, 5):
         for s in (-1, 1): obj('p', *tubez([(-.62 - i * .045 + s * .36, 2.7 + i * .235, -.6), (-.62 - i * .045 + s * .36, 2.7 + i * .235, .30)], [.040, .036]), wd)
-    if K[1] == 'n': glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.1, 1.2)) for y in [random.uniform(1, 9) for _ in range(34)]], '#FFE27A', 16, .013)
+    if K[1] == 'n' and not WIN: glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.1, 1.2)) for y in [random.uniform(1, 9) for _ in range(34)]], '#FFE27A', 16, .013)
     else: clouds([(-7.5, 70, 21, 2.6), (1., 80, 27, 2.)], ('#FFFFFF', '#DCE6F0'), 1.)
 def place2():
     hf = lambda x, y: .06 * noise.noise(Vector((x * .5, y * .5, 4))) * ss(.6, 2, abs(x) + max(y, 0)) + .03 * max(0, y - 2) + .09 * ss(1.6, 7, abs(x - path_x(y))) * abs(x)
@@ -288,7 +295,7 @@ def place5():
     in_ = lambda x, y: ((x - .25) * .62) ** 2 + ((y - .35) * .66) ** 2 < random.uniform(.75, 1.15)
     grass(hf, [material('gr%d' % i, tinted([(0, '#4E8A3A'), (.5, '#6FA646'), (1, '#9AC25C')]), .8) for i in range(2)], 5600, in_, 15, -1.); flowers(hf, 60, ['#FFF3D6', '#F4C24B', '#E89AB8'], in_)
     scatter_rocks(hf, material('r', STONE, .9, 1, .5, 7), [(-2.35, .9, .16), (2.75, .6, .22), (2.45, .35, .10), (-1.9, -1.9, .08)])
-    if K[1] == 'n': glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.2, 1.9)) for y in [random.uniform(1.2, 9) for _ in range(46)]], '#FFE27A', 16, .012)
+    if K[1] == 'n' and not WIN: glowdots([(random.uniform(-1, 1) * (y + 5) * .36, y, random.uniform(.2, 1.9)) for y in [random.uniform(1.2, 9) for _ in range(46)]], '#FFE27A', 16, .012)
     else: clouds([(-6.5, 60, 16, 2.6), (5.2, 70, 22, 2.4)], ('#FFFFFF', '#E4ECEC'), 1.)
 def beam(a, b, r, mat, n=10): return obj('b', *tubez([a, tuple((x + y) / 2 for x, y in zip(a, b)), b], [r, r * .96, r * .92], n), mat)
 def cube(c, h, mat, rz=0., bv=.012, rx=0.):
@@ -376,8 +383,8 @@ def run(i, t, w, smp, j=None):   # j — споруда табору окрем�
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.angle_y = math.radians(30); c.clip_end = 600; o = bpy.data.objects.new('c', c); p = Vector((0, -5, 1.3)); o.location = p; o.rotation_euler = (Vector((0, 0, 1.04)) - p).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o); s.camera = o
     c.dof.use_dof = True; c.dof.focus_distance = 5.; c.dof.aperture_fstop = (1.2 if i in (2, 5) else .6) if t == 'd' else (2.4 if i == 3 else 1.8 if i == 5 else 1.3)
     s.render.engine = 'CYCLES'; y = s.cycles; y.samples = smp; y.use_denoising = True; y.max_bounces = 5; y.transparent_max_bounces = 24; y.use_adaptive_sampling = True; y.adaptive_threshold = .03; y.sample_clamp_indirect = 4
-    s.render.resolution_x = w; s.render.resolution_y = w * 3 // 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = EXP[t][i]
-    os.makedirs(OUT, exist_ok=True); s.render.image_settings.file_format = 'PNG'; shot = lambda f: (setattr(s.render, 'filepath', f), bpy.ops.render.render(write_still=True)); base = os.path.join(OUT, '%d%s' % (i, t)); f = base if j is None else os.path.join(OUT, 'c%d%s' % (j, t)); shot(f + '.png')
+    s.render.resolution_x = w; s.render.resolution_y = w * 3 // 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = EXP[t][i] - (0 if not WIN else (.38, .42, .45, .35, .65, .42)[i] if t == 'd' else .25)
+    os.makedirs(OUT, exist_ok=True); s.render.image_settings.file_format = 'PNG'; shot = lambda f: (setattr(s.render, 'filepath', f), bpy.ops.render.render(write_still=True)); base = os.path.join(OUT, WIN + '%d%s' % (i, t)); f = base if j is None else os.path.join(OUT, WIN + 'c%d%s' % (j, t)); shot(f + '.png')
     if j is None: Image.open(f + '.png').convert('RGB').save(f + '.webp', quality=84, method=6)
     else:   # основа (5d.png / 5n.png) має бути з того самого запуску camp
         for q in bpy.data.objects:
