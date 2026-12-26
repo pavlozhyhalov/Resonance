@@ -376,3 +376,8 @@ html.rpg{background:#1B3A2B}
 .rg-dark{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--lx,50%) var(--ly,50%),rgba(255,196,96,.16) 0,rgba(12,14,26,.12) 17%,rgba(8,10,20,.9) 38%);transition:opacity .6s}.rg-lantern.lit .rg-dark{opacity:0}
 .rg-glim{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:9px;border:0;background:none;color:#FFE9A8;filter:drop-shadow(0 0 7px #FFB84A);opacity:0}.rg-glim svg{width:100%;height:100%}.rg-glim.got{color:#FFF6D0;filter:drop-shadow(0 0 12px #FFC84A)}
 @media (prefers-reduced-motion:reduce){.rg-film-p .rg-bg,.rg-film-s>*{animation:none}}
+
+/* дотик у грі не виділяє текст: шапки, кнопки, сцени; на сторінках, де водиш чи тримаєш палець, — увесь екран */
+html.rpg :is(.topbar,.page-head,.bottom-nav,button,.rg-scene,.rg-stage,.rg-3d,.rg-lantern,.rg-film,.rg-map){-webkit-user-select:none;user-select:none}
+html.rpg #view:has(.rg-lantern,.rg-moves,.rg-time,.rg-stars,.rg-pipes,.rg-breath-scene,.orb){-webkit-user-select:none;user-select:none}
+html.rpg .rg-lantern img{pointer-events:none}

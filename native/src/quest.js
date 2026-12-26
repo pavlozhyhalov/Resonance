@@ -141,12 +141,15 @@ async function __rgZonePage(t) {
   ask(true);
 }
 function __rgLantern(p, done) {   // темна місцина; світло йде за пальцем, іскри видно лише в ньому
-  var R = __rgDice(900 + p), pts = [0, 1, 2].map(function (i) { return [12 + i * 27 + R() * 20, 20 + R() * 62]; }).sort(function () { return R() - .5; }), left = 3, img = o('img', { class: 'rg-bg', alt: '', src: __rgBg(__rgPlaceReg(p)) }), dark = o('div', { class: 'rg-dark' }), box = o('div', { class: 'rg-lantern' }, img, dark); img.dataset.reg = __rgPlaceReg(p);
-  function move(x, y) { box.style.setProperty('--lx', x + '%'); box.style.setProperty('--ly', y + '%'); var w = box.clientWidth || 1, h = box.clientHeight || 1; box.querySelectorAll('.rg-glim').forEach(function (b) { var d = Math.hypot((b.__p[0] - x) * w, (b.__p[1] - y) * h) / 100; b.style.opacity = b.classList.contains('got') ? 1 : Math.max(0, 1 - d / (w * .26)); b.__near = d < w * .2; }); }
+  var R = __rgDice(900 + p), pts = [0, 1, 2].map(function (i) { return [12 + i * 27 + R() * 20, 20 + R() * 62]; }).sort(function () { return R() - .5; }), left = 3, img = o('img', { class: 'rg-bg', alt: '', draggable: 'false', src: __rgBg(__rgPlaceReg(p)) }), dark = o('div', { class: 'rg-dark' }), box = o('div', { class: 'rg-lantern' }, img, dark); img.dataset.reg = __rgPlaceReg(p);
+  function move(x, y) { box.style.setProperty('--lx', x + '%'); box.style.setProperty('--ly', y + '%'); var w = box.clientWidth || 1, h = box.clientHeight || 1; box.querySelectorAll('.rg-glim').forEach(function (b) { var d = Math.hypot((b.__p[0] - x) * w, (b.__p[1] - y) * h) / 100; b.style.opacity = b.classList.contains('got') ? 1 : Math.max(0, 1 - d / (w * .26)); }); }
   function take(b) { if (b.classList.contains('got')) return; b.classList.add('got'); b.style.opacity = 1; b.disabled = true; __rgSound(); if (!--left) { box.classList.add('lit'); setTimeout(function () { if (box.isConnected) done(); }, 700); } }
-  pts.forEach(function (q, i) { var b = o('button', { type: 'button', class: 'rg-glim', style: 'left:' + q[0] + '%;top:' + q[1] + '%', 'aria-label': T7('Іскра', 'Искра', 'Spark', 'Iskra', 'Chispa', 'Étincelle', 'Funke') + ' ' + (i + 1), onfocus: function () { if (b.matches(':focus-visible')) move(q[0], q[1]); }, onclick: function (e) { if (e.detail === 0 || b.__near) take(b); } }, M.sparkle()); b.__p = q; box.append(b); });
+  pts.forEach(function (q, i) { var b = o('button', { type: 'button', class: 'rg-glim', style: 'left:' + q[0] + '%;top:' + q[1] + '%', 'aria-label': T7('Іскра', 'Искра', 'Spark', 'Iskra', 'Chispa', 'Étincelle', 'Funke') + ' ' + (i + 1), onfocus: function () { if (b.matches(':focus-visible')) move(q[0], q[1]); }, onclick: function (e) { if (e.detail === 0) take(b); } }, M.sparkle()); b.__p = q; box.append(b); });
   var on = function (e) { var r = box.getBoundingClientRect(); move(Math.max(0, Math.min(100, 100 * (e.clientX - r.left) / r.width)), Math.max(0, Math.min(100, 100 * (e.clientY - r.top) / r.height))); };
-  box.addEventListener('pointerdown', on); box.addEventListener('pointermove', on); requestAnimationFrame(function () { move(50, 50); }); return box;
+  box.addEventListener('pointerdown', function (e) { try { box.setPointerCapture(e.pointerId); } catch (x) { } on(e); }); box.addEventListener('pointermove', on);
+  box.addEventListener('pointerup', function (e) { on(e); box.querySelectorAll('.rg-glim').forEach(function (b) { var r = b.getBoundingClientRect(); if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 34) take(b); }); });   // іскру можна торкнути або просто відпустити на ній палець
+  box.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // iPhone: довгий дотик не виділяє текст і не відкриває лупу
+  requestAnimationFrame(function () { move(50, 50); }); return box;
 }
 // ---------- прочитане ----------
 async function __rgStoryPage(t) {
